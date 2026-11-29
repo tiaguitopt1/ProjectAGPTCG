@@ -1,4 +1,7 @@
+
 #include "OpenGLRenderer.h"
+
+#include "SDLGameEngine/Texture.h"
 
 #include <SDL3/SDL.h>
 #include <glad/glad.h>
@@ -6,6 +9,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <cstddef>
 
 namespace SDLGameEngine {
 
@@ -29,10 +33,6 @@ namespace SDLGameEngine {
 
             return "";
         }
-
-        // SDL_GetBasePath() already includes the trailing separator.
-        // Shader files are located in:
-        // <executable directory>/shaders/
 
         const std::string fullPath =
             std::string(basePath) + "shaders/" + filename;
@@ -74,11 +74,7 @@ namespace SDLGameEngine {
     {
         GLint success = GL_FALSE;
 
-        glGetShaderiv(
-            shader,
-            GL_COMPILE_STATUS,
-            &success
-        );
+        glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
 
         if (success == GL_TRUE)
         {
@@ -87,11 +83,7 @@ namespace SDLGameEngine {
 
         GLint logLength = 0;
 
-        glGetShaderiv(
-            shader,
-            GL_INFO_LOG_LENGTH,
-            &logLength
-        );
+        glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &logLength);
 
         if (logLength > 0)
         {
@@ -114,10 +106,7 @@ namespace SDLGameEngine {
                 log.resize(static_cast<size_t>(actualLength));
             }
 
-            SDL_Log(
-                "Shader compilation failed:\n%s",
-                log.c_str()
-            );
+            SDL_Log("Shader compilation failed:\n%s", log.c_str());
         }
         else
         {
@@ -136,11 +125,7 @@ namespace SDLGameEngine {
     {
         GLint success = GL_FALSE;
 
-        glGetProgramiv(
-            program,
-            GL_LINK_STATUS,
-            &success
-        );
+        glGetProgramiv(program, GL_LINK_STATUS, &success);
 
         if (success == GL_TRUE)
         {
@@ -149,11 +134,7 @@ namespace SDLGameEngine {
 
         GLint logLength = 0;
 
-        glGetProgramiv(
-            program,
-            GL_INFO_LOG_LENGTH,
-            &logLength
-        );
+        glGetProgramiv(program, GL_INFO_LOG_LENGTH, &logLength);
 
         if (logLength > 0)
         {
@@ -176,14 +157,11 @@ namespace SDLGameEngine {
                 log.resize(static_cast<size_t>(actualLength));
             }
 
-            SDL_Log(
-                "Shader program linking failed:\n%s",
-                log.c_str()
-            );
+            SDL_Log("Program linking failed:\n%s", log.c_str());
         }
         else
         {
-            SDL_Log("Shader program linking failed. No info log available.");
+            SDL_Log("Program linking failed. No info log available.");
         }
 
         return false;
@@ -199,8 +177,8 @@ namespace SDLGameEngine {
 
     OpenGLRenderer::~OpenGLRenderer()
     {
-        // OpenGL resources must be destroyed while the OpenGL
-        // context is still alive.
+        // OpenGL resources must be destroyed while the context
+        // is still alive.
 
         destroyResources();
     }
@@ -212,7 +190,23 @@ namespace SDLGameEngine {
 
     bool OpenGLRenderer::initialize()
     {
-        return initializeShaders();
+        if (!initializeShaders())
+        {
+            return false;
+        }
+
+        // Enable transparency blending.
+        // This allows transparent texture pixels to show
+        // the content behind them.
+
+        glEnable(GL_BLEND);
+
+        glBlendFunc(
+            GL_SRC_ALPHA,
+            GL_ONE_MINUS_SRC_ALPHA
+        );
+
+        return true;
     }
 
 
@@ -222,9 +216,6 @@ namespace SDLGameEngine {
 
     bool OpenGLRenderer::initializeShaders()
     {
-        // Load external shader files.
-        // They are copied next to each game executable.
-
         const std::string vertexSource =
             readShaderFile("basic.vert");
 
@@ -341,8 +332,6 @@ namespace SDLGameEngine {
             return false;
         }
 
-        // The linked program no longer needs the individual shaders.
-
         glDeleteShader(vertexShader);
         glDeleteShader(fragmentShader);
 
@@ -350,7 +339,7 @@ namespace SDLGameEngine {
 
 
         // --------------------------------------------------------
-        // Get uniform location
+        // Get uniform locations
         // --------------------------------------------------------
 
         m_colorUniform = glGetUniformLocation(
@@ -358,14 +347,39 @@ namespace SDLGameEngine {
             "u_color"
         );
 
-        if (m_colorUniform == -1)
+        m_textureUniform = glGetUniformLocation(
+            m_program,
+            "u_texture"
+        );
+
+        m_useTextureUniform = glGetUniformLocation(
+            m_program,
+            "u_useTexture"
+        );
+
+        if (m_colorUniform == -1 ||
+            m_textureUniform == -1 ||
+            m_useTextureUniform == -1)
         {
-            SDL_Log("Failed to find uniform 'u_color'.");
+            SDL_Log("Failed to find one or more shader uniforms.");
 
             destroyResources();
 
             return false;
         }
+
+
+        // --------------------------------------------------------
+        // Configure texture sampler
+        // --------------------------------------------------------
+
+        // Tell the shader to use texture unit 0.
+
+        glUseProgram(m_program);
+
+        glUniform1i(m_textureUniform, 0);
+
+        glUseProgram(0);
 
 
         // --------------------------------------------------------
@@ -386,20 +400,26 @@ namespace SDLGameEngine {
 
         glBindVertexArray(m_vao);
 
-        glBindBuffer(
-            GL_ARRAY_BUFFER,
-            m_vbo
-        );
+        glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
 
-        // Six vertices, each containing two floats (x, y).
-        // This represents two triangles forming one rectangle.
+
+        // Six vertices.
+        // Each vertex has four floats:
+        //
+        // x, y = position
+        // u, v = texture coordinates
+        //
+        // 6 vertices * 4 floats * sizeof(float).
 
         glBufferData(
             GL_ARRAY_BUFFER,
-            6 * 2 * sizeof(float),
+            6 * 4 * sizeof(float),
             nullptr,
             GL_DYNAMIC_DRAW
         );
+
+
+        // Attribute 0: vertex position (x, y).
 
         glEnableVertexAttribArray(0);
 
@@ -408,9 +428,24 @@ namespace SDLGameEngine {
             2,
             GL_FLOAT,
             GL_FALSE,
-            2 * sizeof(float),
+            4 * sizeof(float),
             nullptr
         );
+
+
+        // Attribute 1: texture coordinates (u, v).
+
+        glEnableVertexAttribArray(1);
+
+        glVertexAttribPointer(
+            1,
+            2,
+            GL_FLOAT,
+            GL_FALSE,
+            4 * sizeof(float),
+            reinterpret_cast<void*>(2 * sizeof(float))
+        );
+
 
         glBindBuffer(GL_ARRAY_BUFFER, 0);
         glBindVertexArray(0);
@@ -446,6 +481,8 @@ namespace SDLGameEngine {
         }
 
         m_colorUniform = -1;
+        m_textureUniform = -1;
+        m_useTextureUniform = -1;
     }
 
 
@@ -479,14 +516,11 @@ namespace SDLGameEngine {
             return false;
         }
 
-        // Get the current OpenGL viewport dimensions.
+        // Get current OpenGL viewport dimensions.
 
         GLint viewport[4] = { 0, 0, 0, 0 };
 
-        glGetIntegerv(
-            GL_VIEWPORT,
-            viewport
-        );
+        glGetIntegerv(GL_VIEWPORT, viewport);
 
         const float windowWidth =
             static_cast<float>(viewport[2]);
@@ -494,14 +528,11 @@ namespace SDLGameEngine {
         const float windowHeight =
             static_cast<float>(viewport[3]);
 
-        // Prevent division by zero when the window is minimized.
 
         if (windowWidth <= 0.0f || windowHeight <= 0.0f)
         {
             return false;
         }
-
-        // Ignore rectangles without a visible area.
 
         if (rectangle.width <= 0.0f || rectangle.height <= 0.0f)
         {
@@ -534,34 +565,41 @@ namespace SDLGameEngine {
             1.0f - (2.0f * y2 / windowHeight);
 
 
-        // Six vertices forming two triangles.
+        // --------------------------------------------------------
+        // Create two triangles forming the rectangle.
         //
-        // Top-left       Top-right
-        //      +-----------+
-        //      |         / |
-        //      |       /   |
-        //      |     /     |
-        //      +-----------+
-        // Bottom-left   Bottom-right
+        // Each vertex contains:
+        // position X, position Y, texture U, texture V.
+        //
+        // Texture coordinates:
+        // Top-left     = (0, 0)
+        // Top-right    = (1, 0)
+        // Bottom-left  = (0, 1)
+        // Bottom-right = (1, 1)
+        //
+        // This mapping preserves the original top-to-bottom
+        // ordering of the SDL BMP pixel data.
+        // --------------------------------------------------------
 
-        const float vertices[12] =
+        const float vertices[24] =
         {
-            ndcX1, ndcY1,  // Top-left
-            ndcX2, ndcY1,  // Top-right
-            ndcX1, ndcY2,  // Bottom-left
+            // Triangle 1
 
-            ndcX1, ndcY2,  // Bottom-left
-            ndcX2, ndcY1,  // Top-right
-            ndcX2, ndcY2   // Bottom-right
+            ndcX1, ndcY1, 0.0f, 0.0f,  // Top-left
+            ndcX2, ndcY1, 1.0f, 0.0f,  // Top-right
+            ndcX1, ndcY2, 0.0f, 1.0f,  // Bottom-left
+
+            // Triangle 2
+
+            ndcX1, ndcY2, 0.0f, 1.0f,  // Bottom-left
+            ndcX2, ndcY1, 1.0f, 0.0f,  // Top-right
+            ndcX2, ndcY2, 1.0f, 1.0f   // Bottom-right
         };
 
 
-        // Update the vertex buffer.
+        // Upload updated vertex data.
 
-        glBindBuffer(
-            GL_ARRAY_BUFFER,
-            m_vbo
-        );
+        glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
 
         glBufferSubData(
             GL_ARRAY_BUFFER,
@@ -577,7 +615,7 @@ namespace SDLGameEngine {
 
 
     // ------------------------------------------------------------
-    // Draw rectangle
+    // Draw solid rectangle
     // ------------------------------------------------------------
 
     void OpenGLRenderer::drawRectangle(
@@ -585,17 +623,12 @@ namespace SDLGameEngine {
         const Color& color
     )
     {
-        // Make sure the renderer has been initialized.
-
         if (m_program == 0 ||
             m_vao == 0 ||
-            m_vbo == 0 ||
-            m_colorUniform == -1)
+            m_vbo == 0)
         {
             return;
         }
-
-        // Update vertex data.
 
         if (!updateRectangleGeometry(rectangle))
         {
@@ -603,11 +636,11 @@ namespace SDLGameEngine {
         }
 
 
-        // Activate shader program.
-
         glUseProgram(m_program);
 
-        // Pass rectangle colour to fragment shader.
+        // Select solid-color rendering mode.
+
+        glUniform1i(m_useTextureUniform, GL_FALSE);
 
         glUniform4f(
             m_colorUniform,
@@ -617,7 +650,6 @@ namespace SDLGameEngine {
             color.a
         );
 
-        // Draw the two triangles.
 
         glBindVertexArray(m_vao);
 
@@ -627,9 +659,91 @@ namespace SDLGameEngine {
             6
         );
 
+
+        glBindVertexArray(0);
+
+        glUseProgram(0);
+    }
+
+
+    // ------------------------------------------------------------
+    // Draw texture
+    // ------------------------------------------------------------
+
+    void OpenGLRenderer::drawTexture(
+        const Texture& texture,
+        const Rectangle& destination
+    )
+    {
+        if (m_program == 0 ||
+            m_vao == 0 ||
+            m_vbo == 0)
+        {
+            return;
+        }
+
+        // Make sure the texture has been loaded successfully.
+
+        if (!texture.isValid())
+        {
+            SDL_Log("Cannot draw an invalid texture.");
+            return;
+        }
+
+        if (!updateRectangleGeometry(destination))
+        {
+            return;
+        }
+
+
+        // Activate shader program.
+
+        glUseProgram(m_program);
+
+
+        // Select texture rendering mode.
+
+        glUniform1i(m_useTextureUniform, GL_TRUE);
+
+
+        // Use white tint so the original image colors are preserved.
+
+        glUniform4f(
+            m_colorUniform,
+            1.0f,
+            1.0f,
+            1.0f,
+            1.0f
+        );
+
+
+        // Activate texture unit 0.
+
+        glActiveTexture(GL_TEXTURE0);
+
+        glBindTexture(
+            GL_TEXTURE_2D,
+            static_cast<GLuint>(texture.m_id)
+        );
+
+
+        // Draw the textured rectangle.
+
+        glBindVertexArray(m_vao);
+
+        glDrawArrays(
+            GL_TRIANGLES,
+            0,
+            6
+        );
+
+
         // Restore bindings.
 
         glBindVertexArray(0);
+
+        glBindTexture(GL_TEXTURE_2D, 0);
+
         glUseProgram(0);
     }
 

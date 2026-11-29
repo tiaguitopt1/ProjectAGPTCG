@@ -3,38 +3,47 @@
 #include <memory>
 #include <string>
 #include <functional>
-#include "Renderer.h"
+
+#include "SDLGameEngine/Renderer.h"
 
 namespace SDLGameEngine {
 
-struct EngineConfig {
-    std::string title = "SDLGameEngine";
-    int width = 800;
-    int height = 600;
-    float bgColor[4] = {0.2f, 0.3f, 0.3f, 1.0f};
-};
+    class ResourceManager;
 
-using RenderCallback = std::function<void(Renderer&)>;
+    struct EngineConfig {
+        std::string title = "SDLGameEngine";
+        int width = 800;
+        int height = 600;
+        float bgColor[4] = { 0.2f, 0.3f, 0.3f, 1.0f };
+    };
 
-class Engine {
-public:
-    Engine();
-    ~Engine();
+    using RenderCallback = std::function<void(Renderer&)>;
 
-    Engine(const Engine&) = delete;
-    Engine& operator=(const Engine&) = delete;
-    Engine(Engine&&) = delete;
-    Engine& operator=(Engine&&) = delete;
+    class Engine {
+    public:
+        Engine();
+        ~Engine();
 
-    bool initialize(const EngineConfig& config = {});
-    void run(RenderCallback renderCallback = nullptr);
-    void shutdown();
+        Engine(const Engine&) = delete;
+        Engine& operator=(const Engine&) = delete;
 
-    bool isRunning() const;
+        Engine(Engine&&) = delete;
+        Engine& operator=(Engine&&) = delete;
 
-private:
-    class Impl;
-    std::unique_ptr<Impl> m_impl;
-};
+        bool initialize(const EngineConfig& config = {});
+
+        void run(RenderCallback renderCallback = {});
+
+        void shutdown();
+
+        bool isRunning() const;
+
+        // Access the engine's resource manager.
+        ResourceManager& getResourceManager();
+
+    private:
+        class Impl;
+        std::unique_ptr<Impl> m_impl;
+    };
 
 } // namespace SDLGameEngine

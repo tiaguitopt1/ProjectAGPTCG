@@ -1,6 +1,7 @@
 
 #include "SDLGameEngine/Engine.h"
 #include "SDLGameEngine/Renderer.h"
+#include "SDLGameEngine/ResourceManager.h"
 
 #include "Platform/Platform.h"
 #include "Renderer/OpenGLRenderer.h"
@@ -14,11 +15,13 @@ namespace SDLGameEngine {
 
     class Engine::Impl {
     public:
+
         Impl() = default;
 
         ~Impl() {
             shutdown();
         }
+
 
         // --------------------------------------------------------
         // Initialize engine
@@ -34,11 +37,14 @@ namespace SDLGameEngine {
 
             m_config = config;
 
-            // SDL3: true means success, false means failure.
+
+            // ----------------------------------------------------
+            // Initialize SDL3
+            // ----------------------------------------------------
+
             if (!SDL_Init(SDL_INIT_VIDEO)) {
                 SDL_Log("SDL_Init failed: %s", SDL_GetError());
 
-                // SDL_Quit is safe even if initialization failed.
                 SDL_Quit();
 
                 return false;
@@ -129,7 +135,7 @@ namespace SDLGameEngine {
 
 
             // ----------------------------------------------------
-            // Create OpenGL renderer
+            // Initialize OpenGL renderer
             // ----------------------------------------------------
 
             m_renderer = std::make_unique<OpenGLRenderer>();
@@ -137,10 +143,7 @@ namespace SDLGameEngine {
             if (!m_renderer->initialize()) {
                 SDL_Log("Failed to initialize OpenGL renderer.");
 
-                // shutdown() destroys the renderer first,
-                // while the OpenGL context is still alive.
                 shutdown();
-
                 return false;
             }
 
@@ -207,7 +210,6 @@ namespace SDLGameEngine {
                     }
                 }
 
-                // Stop before rendering another frame.
                 if (!m_running) {
                     break;
                 }
@@ -246,6 +248,15 @@ namespace SDLGameEngine {
 
 
         // --------------------------------------------------------
+        // Access ResourceManager
+        // --------------------------------------------------------
+
+        ResourceManager& getResourceManager() {
+            return m_resourceManager;
+        }
+
+
+        // --------------------------------------------------------
         // Shutdown engine
         // --------------------------------------------------------
 
@@ -255,8 +266,13 @@ namespace SDLGameEngine {
 
 
             // IMPORTANT:
-            // OpenGL resources must be destroyed BEFORE
-            // destroying the OpenGL context.
+            // Textures must be destroyed while the OpenGL
+            // context is still alive.
+
+            m_resourceManager.clear();
+
+
+            // Destroy renderer and its OpenGL resources.
 
             if (m_renderer) {
                 m_renderer.reset();
@@ -274,7 +290,6 @@ namespace SDLGameEngine {
                     );
                 }
 
-                // Never attempt to destroy the same context twice.
                 m_context = nullptr;
             }
 
@@ -313,6 +328,10 @@ namespace SDLGameEngine {
         SDL_Window* m_window = nullptr;
         SDL_GLContext m_context = nullptr;
 
+        // Engine owns the ResourceManager.
+        ResourceManager m_resourceManager;
+
+        // Engine owns the abstract Renderer.
         std::unique_ptr<Renderer> m_renderer;
 
         EngineConfig m_config;
@@ -348,6 +367,15 @@ namespace SDLGameEngine {
 
     bool Engine::isRunning() const {
         return m_impl->isRunning();
+    }
+
+
+    // ------------------------------------------------------------
+    // Public ResourceManager access
+    // ------------------------------------------------------------
+
+    ResourceManager& Engine::getResourceManager() {
+        return m_impl->getResourceManager();
     }
 
 } // namespace SDLGameEngine

@@ -1,29 +1,41 @@
+
 #pragma once
 
 namespace SDLGameEngine {
 
-struct Color {
-    float r, g, b, a;
-};
+    class Texture;
 
-struct Rectangle {
-    float x, y;
-    float width, height;
-};
+    struct Color {
+        float r, g, b, a;
+    };
 
-class Renderer {
-public:
-    virtual ~Renderer() = default;
+    struct Rectangle {
+        float x, y;
+        float width, height;
+    };
 
-    // Initialize renderer resources (must be called after OpenGL context is created)
-    virtual bool initialize() = 0;
+    class Renderer {
+    public:
+        virtual ~Renderer() = default;
 
-    virtual void clear(const Color& color) = 0;
+        // Initialize renderer resources.
+        // Must be called after the OpenGL context is created.
+        virtual bool initialize() = 0;
 
-    virtual void drawRectangle(
-        const Rectangle& rectangle,
-        const Color& color
-    ) = 0;
-};
+        // Clear the screen with a solid color.
+        virtual void clear(const Color& color) = 0;
+
+        // Draw a solid rectangle.
+        virtual void drawRectangle(
+            const Rectangle& rectangle,
+            const Color& color
+        ) = 0;
+
+        // Draw an image texture inside a destination rectangle.
+        virtual void drawTexture(
+            const Texture& texture,
+            const Rectangle& destination
+        ) = 0;
+    };
 
 } // namespace SDLGameEngine

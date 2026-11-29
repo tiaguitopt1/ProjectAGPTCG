@@ -1,7 +1,14 @@
 add_library(SDLGameEngine STATIC
+    include/SDLGameEngine/Engine.h
+    include/SDLGameEngine/Renderer.h
+    include/SDLGameEngine/Texture.h
+    include/SDLGameEngine/ResourceManager.h
+
     src/Engine.cpp
     src/Platform/Platform.cpp
     src/Renderer/OpenGLRenderer.cpp
+    src/Resources/Texture.cpp
+    src/Resources/ResourceManager.cpp
 )
 
 target_include_directories(SDLGameEngine
