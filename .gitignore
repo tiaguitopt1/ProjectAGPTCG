@@ -1,0 +1,47 @@
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+
+# Build directories
+/build/
+/build-*/
+/out/
+
+# vcpkg generated files
+/vcpkg_installed/
+/downloads/
+/buildtrees/
+
+# Visual Studio
+.vs/
+*.VC.db
+*.opendb
+*.sln
+*.sln.user
+*.vcxproj
+*.vcxproj.*
+*.vcxproj.filters
+*.res
+*.ilk
+*.pdb
+
+# Xcode
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# User presets
+CMakeUserPresets.json
+
+# OS
+.DS_Store
+Thumbs.db

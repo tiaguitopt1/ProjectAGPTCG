@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "projectapcg",
+  "version-string": "0.1.0",
+  "description": "Academic project for computer graphics course",
+  "dependencies": [
+    "sdl3",
+    "box2d",
+    "glm",
+    {
+      "name": "glad",
+      "features": ["gl-api-33"]
+    }
+  ],
+  "builtin-baseline": "e6d62cc9ce8f8d9687df14521118f2ec3c10ee6a"
+}

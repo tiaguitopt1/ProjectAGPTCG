@@ -1,0 +1,92 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup CMake
+        uses: lukka/get-cmake@latest
+        # CMake 3.25+ is required for presets schema version 6
+
+      - name: Setup Visual Studio
+        uses: microsoft/setup-msbuild@v1
+
+      - name: Cache vcpkg
+        uses: actions/cache@v4
+        with:
+          path: vcpkg
+          key: vcpkg-windows-${{ runner.os }}-${{ hashFiles('**/vcpkg.json') }}
+          restore-keys: |
+            vcpkg-windows-${{ runner.os }}-
+            vcpkg-windows-
+
+      - name: Install vcpkg
+        if: steps.cache-vcpkg.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git
+          cd vcpkg
+          .\bootstrap-vcpkg.bat -disableMetrics
+
+      - name: Set VCPKG_ROOT
+        run: |
+          echo "VCPKG_ROOT=$PWD\vcpkg" >> $env:GITHUB_ENV
+
+      - name: Configure (Debug)
+        run: cmake --preset default
+
+      - name: Build (Debug)
+        run: cmake --build --preset debug
+
+      - name: Build (Release)
+        run: cmake --build --preset release
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ git
+
+      - name: Install Linux graphics dependencies
+        run: |
+          sudo apt-get install -y libsdl3-dev libbox2d-dev libglm-dev libgl1-mesa-dev xorg-dev
+
+      - name: Cache vcpkg
+        uses: actions/cache@v4
+        with:
+          path: vcpkg
+          key: vcpkg-linux-${{ runner.os }}-${{ hashFiles('**/vcpkg.json') }}
+          restore-keys: |
+            vcpkg-linux-${{ runner.os }}-
+            vcpkg-linux-
+
+      - name: Install vcpkg
+        if: steps.cache-vcpkg.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git
+          cd vcpkg
+          ./bootstrap-vcpkg.sh -disableMetrics
+
+      - name: Set VCPKG_ROOT
+        run: |
+          echo "VCPKG_ROOT=$PWD/vcpkg" >> $GITHUB_ENV
+          echo "VCPKG_ROOT=$PWD/vcpkg" >> $GITHUB_ENV
+
+      - name: Configure (Debug)
+        run: cmake --preset default
+
+      - name: Build (Debug)
+        run: cmake --build --preset debug

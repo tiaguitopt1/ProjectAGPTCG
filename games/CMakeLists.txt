@@ -1,0 +1,2 @@
+add_subdirectory(Shooter)
+add_subdirectory(Platformer)
