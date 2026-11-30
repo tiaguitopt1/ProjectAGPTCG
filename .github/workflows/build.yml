@@ -1,3 +1,4 @@
+
 name: Build
 
 on:
@@ -15,7 +16,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install vcpkg
         shell: pwsh
@@ -43,7 +44,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install build tools and graphics dependencies
         run: |
@@ -74,7 +75,15 @@ jobs:
           echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
 
       - name: Configure (Release)
-        run: cmake --preset default -DCMAKE_BUILD_TYPE=Release
+        run: >
+          cmake --preset default
+          -DCMAKE_BUILD_TYPE=Release
+          -DVCPKG_TARGET_TRIPLET=x64-linux
+          -DVCPKG_HOST_TRIPLET=x64-linux
+
+      - name: Verify vcpkg triplets
+        run: |
+          grep -E '^(VCPKG_TARGET_TRIPLET|VCPKG_HOST_TRIPLET):' build/CMakeCache.txt
 
       - name: Build (Release)
         run: cmake --build --preset release
