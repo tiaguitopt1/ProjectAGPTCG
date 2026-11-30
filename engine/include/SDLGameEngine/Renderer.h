@@ -1,4 +1,3 @@
-
 #pragma once
 
 namespace SDLGameEngine {
@@ -31,9 +30,13 @@ namespace SDLGameEngine {
             const Color& color
         ) = 0;
 
-        // Draw an image texture inside a destination rectangle.
+        // Draw a selected region of a texture.
+        //
+        // source:      Region inside the original image, in pixels.
+        // destination: Position and size on the game window, in pixels.
         virtual void drawTexture(
             const Texture& texture,
+            const Rectangle& source,
             const Rectangle& destination
         ) = 0;
     };

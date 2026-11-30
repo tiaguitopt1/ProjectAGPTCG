@@ -10,6 +10,7 @@
 #include <glad/glad.h>
 
 #include <memory>
+#include <utility>
 
 namespace SDLGameEngine {
 
@@ -189,20 +190,66 @@ namespace SDLGameEngine {
 
 
         // --------------------------------------------------------
-        // Main game loop
+        // Main game loop - compatibility version
         // --------------------------------------------------------
 
         void run(RenderCallback renderCallback) {
+
+            // Existing games can continue using render-only mode.
+            run(UpdateCallback{}, std::move(renderCallback));
+        }
+
+
+        // --------------------------------------------------------
+        // Main game loop - update and rendering
+        // --------------------------------------------------------
+
+        void run(
+            UpdateCallback updateCallback,
+            RenderCallback renderCallback
+        ) {
 
             if (!m_running || !m_renderer || !m_window) {
                 return;
             }
 
+
+            // ----------------------------------------------------
+            // Initialize performance timer
+            // ----------------------------------------------------
+
+            const Uint64 performanceFrequency =
+                SDL_GetPerformanceFrequency();
+
+            if (performanceFrequency == 0) {
+                SDL_Log("Failed to get performance counter frequency.");
+                return;
+            }
+
+            Uint64 previousCounter = SDL_GetPerformanceCounter();
+
+
+            // Maximum allowed delta time.
+            // Prevents extremely large movement changes after
+            // pauses or unusually long frames.
+
+            constexpr float maxDeltaTime = 0.1f;
+
+
             SDL_Event event;
+
+
+            // ----------------------------------------------------
+            // Main loop
+            // ----------------------------------------------------
 
             while (m_running) {
 
-                // Process SDL events.
+
+                // ------------------------------------------------
+                // 1. Process SDL events
+                // ------------------------------------------------
+
                 while (SDL_PollEvent(&event)) {
 
                     if (event.type == SDL_EVENT_QUIT) {
@@ -216,7 +263,45 @@ namespace SDLGameEngine {
 
 
                 // ------------------------------------------------
-                // Clear background
+                // 2. Calculate Delta Time
+                // ------------------------------------------------
+
+                const Uint64 currentCounter =
+                    SDL_GetPerformanceCounter();
+
+                const Uint64 elapsedTicks =
+                    currentCounter - previousCounter;
+
+                previousCounter = currentCounter;
+
+
+                // Convert performance counter ticks into seconds.
+
+                float deltaTime =
+                    static_cast<float>(
+                        static_cast<double>(elapsedTicks) /
+                        static_cast<double>(performanceFrequency)
+                        );
+
+
+                // Prevent a very large update after a slow frame.
+
+                if (deltaTime > maxDeltaTime) {
+                    deltaTime = maxDeltaTime;
+                }
+
+
+                // ------------------------------------------------
+                // 3. Update game state
+                // ------------------------------------------------
+
+                if (updateCallback) {
+                    updateCallback(deltaTime);
+                }
+
+
+                // ------------------------------------------------
+                // 4. Clear screen
                 // ------------------------------------------------
 
                 const Color backgroundColor = {
@@ -230,7 +315,7 @@ namespace SDLGameEngine {
 
 
                 // ------------------------------------------------
-                // Execute game's rendering callback
+                // 5. Render game
                 // ------------------------------------------------
 
                 if (renderCallback) {
@@ -239,7 +324,7 @@ namespace SDLGameEngine {
 
 
                 // ------------------------------------------------
-                // Present frame
+                // 6. Present frame
                 // ------------------------------------------------
 
                 SDL_GL_SwapWindow(m_window);
@@ -265,9 +350,7 @@ namespace SDLGameEngine {
             m_running = false;
 
 
-            // IMPORTANT:
-            // Textures must be destroyed while the OpenGL
-            // context is still alive.
+            // Destroy textures before the OpenGL context.
 
             m_resourceManager.clear();
 
@@ -355,8 +438,27 @@ namespace SDLGameEngine {
     }
 
 
+    // ------------------------------------------------------------
+    // Render-only run
+    // ------------------------------------------------------------
+
     void Engine::run(RenderCallback renderCallback) {
-        m_impl->run(renderCallback);
+        m_impl->run(std::move(renderCallback));
+    }
+
+
+    // ------------------------------------------------------------
+    // Update + Render run
+    // ------------------------------------------------------------
+
+    void Engine::run(
+        UpdateCallback updateCallback,
+        RenderCallback renderCallback
+    ) {
+        m_impl->run(
+            std::move(updateCallback),
+            std::move(renderCallback)
+        );
     }
 
 
@@ -369,10 +471,6 @@ namespace SDLGameEngine {
         return m_impl->isRunning();
     }
 
-
-    // ------------------------------------------------------------
-    // Public ResourceManager access
-    // ------------------------------------------------------------
 
     ResourceManager& Engine::getResourceManager() {
         return m_impl->getResourceManager();

@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "SDLGameEngine/Renderer.h"
@@ -31,8 +30,10 @@ namespace SDLGameEngine {
             const Color& color
         ) override;
 
+        // Draw a selected region of a texture.
         void drawTexture(
             const Texture& texture,
+            const Rectangle& source,
             const Rectangle& destination
         ) override;
 
@@ -49,7 +50,14 @@ namespace SDLGameEngine {
 
         void destroyResources();
 
-        bool updateRectangleGeometry(const Rectangle& rectangle);
+        // Updates vertex positions and texture coordinates.
+        bool updateGeometry(
+            const Rectangle& destination,
+            float u0,
+            float v0,
+            float u1,
+            float v1
+        );
     };
 
 } // namespace SDLGameEngine

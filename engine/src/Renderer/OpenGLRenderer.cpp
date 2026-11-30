@@ -19,9 +19,6 @@ namespace SDLGameEngine {
 
     static std::string readShaderFile(const char* filename)
     {
-        // SDL3 manages the memory returned by SDL_GetBasePath().
-        // Do NOT call SDL_free() on this pointer.
-
         const char* basePath = SDL_GetBasePath();
 
         if (basePath == nullptr)
@@ -196,8 +193,6 @@ namespace SDLGameEngine {
         }
 
         // Enable transparency blending.
-        // This allows transparent texture pixels to show
-        // the content behind them.
 
         glEnable(GL_BLEND);
 
@@ -373,8 +368,6 @@ namespace SDLGameEngine {
         // Configure texture sampler
         // --------------------------------------------------------
 
-        // Tell the shader to use texture unit 0.
-
         glUseProgram(m_program);
 
         glUniform1i(m_textureUniform, 0);
@@ -408,8 +401,6 @@ namespace SDLGameEngine {
         //
         // x, y = position
         // u, v = texture coordinates
-        //
-        // 6 vertices * 4 floats * sizeof(float).
 
         glBufferData(
             GL_ARRAY_BUFFER,
@@ -419,7 +410,7 @@ namespace SDLGameEngine {
         );
 
 
-        // Attribute 0: vertex position (x, y).
+        // Attribute 0: position (x, y).
 
         glEnableVertexAttribArray(0);
 
@@ -504,17 +495,22 @@ namespace SDLGameEngine {
 
 
     // ------------------------------------------------------------
-    // Update rectangle geometry
+    // Update geometry and texture coordinates
     // ------------------------------------------------------------
 
-    bool OpenGLRenderer::updateRectangleGeometry(
-        const Rectangle& rectangle
+    bool OpenGLRenderer::updateGeometry(
+        const Rectangle& destination,
+        float u0,
+        float v0,
+        float u1,
+        float v1
     )
     {
         if (m_vbo == 0)
         {
             return false;
         }
+
 
         // Get current OpenGL viewport dimensions.
 
@@ -534,22 +530,23 @@ namespace SDLGameEngine {
             return false;
         }
 
-        if (rectangle.width <= 0.0f || rectangle.height <= 0.0f)
+        if (destination.width <= 0.0f ||
+            destination.height <= 0.0f)
         {
             return false;
         }
 
 
         // --------------------------------------------------------
-        // Convert pixel coordinates to OpenGL NDC coordinates.
+        // Convert destination pixel coordinates to NDC.
         // Origin: top-left of the window.
         // --------------------------------------------------------
 
-        const float x1 = rectangle.x;
-        const float y1 = rectangle.y;
+        const float x1 = destination.x;
+        const float y1 = destination.y;
 
-        const float x2 = rectangle.x + rectangle.width;
-        const float y2 = rectangle.y + rectangle.height;
+        const float x2 = destination.x + destination.width;
+        const float y2 = destination.y + destination.height;
 
 
         const float ndcX1 =
@@ -566,38 +563,29 @@ namespace SDLGameEngine {
 
 
         // --------------------------------------------------------
-        // Create two triangles forming the rectangle.
+        // Create two triangles.
         //
         // Each vertex contains:
         // position X, position Y, texture U, texture V.
-        //
-        // Texture coordinates:
-        // Top-left     = (0, 0)
-        // Top-right    = (1, 0)
-        // Bottom-left  = (0, 1)
-        // Bottom-right = (1, 1)
-        //
-        // This mapping preserves the original top-to-bottom
-        // ordering of the SDL BMP pixel data.
         // --------------------------------------------------------
 
         const float vertices[24] =
         {
             // Triangle 1
 
-            ndcX1, ndcY1, 0.0f, 0.0f,  // Top-left
-            ndcX2, ndcY1, 1.0f, 0.0f,  // Top-right
-            ndcX1, ndcY2, 0.0f, 1.0f,  // Bottom-left
+            ndcX1, ndcY1, u0, v0,
+            ndcX2, ndcY1, u1, v0,
+            ndcX1, ndcY2, u0, v1,
 
             // Triangle 2
 
-            ndcX1, ndcY2, 0.0f, 1.0f,  // Bottom-left
-            ndcX2, ndcY1, 1.0f, 0.0f,  // Top-right
-            ndcX2, ndcY2, 1.0f, 1.0f   // Bottom-right
+            ndcX1, ndcY2, u0, v1,
+            ndcX2, ndcY1, u1, v0,
+            ndcX2, ndcY2, u1, v1
         };
 
 
-        // Upload updated vertex data.
+        // Upload vertex data to the VBO.
 
         glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
 
@@ -630,15 +618,19 @@ namespace SDLGameEngine {
             return;
         }
 
-        if (!updateRectangleGeometry(rectangle))
+
+        // The UV values are ignored when u_useTexture is false.
+
+        if (!updateGeometry(
+            rectangle,
+            0.0f, 0.0f,
+            1.0f, 1.0f))
         {
             return;
         }
 
 
         glUseProgram(m_program);
-
-        // Select solid-color rendering mode.
 
         glUniform1i(m_useTextureUniform, GL_FALSE);
 
@@ -667,11 +659,12 @@ namespace SDLGameEngine {
 
 
     // ------------------------------------------------------------
-    // Draw texture
+    // Draw selected texture region
     // ------------------------------------------------------------
 
     void OpenGLRenderer::drawTexture(
         const Texture& texture,
+        const Rectangle& source,
         const Rectangle& destination
     )
     {
@@ -682,7 +675,10 @@ namespace SDLGameEngine {
             return;
         }
 
-        // Make sure the texture has been loaded successfully.
+
+        // --------------------------------------------------------
+        // Validate texture
+        // --------------------------------------------------------
 
         if (!texture.isValid())
         {
@@ -690,23 +686,85 @@ namespace SDLGameEngine {
             return;
         }
 
-        if (!updateRectangleGeometry(destination))
+        const int textureWidth = texture.getWidth();
+        const int textureHeight = texture.getHeight();
+
+        if (textureWidth <= 0 || textureHeight <= 0)
+        {
+            SDL_Log("Cannot draw a texture with invalid dimensions.");
+            return;
+        }
+
+
+        // --------------------------------------------------------
+        // Validate source rectangle
+        // --------------------------------------------------------
+
+        if (source.x < 0.0f ||
+            source.y < 0.0f ||
+            source.width < 1.0f ||
+            source.height < 1.0f ||
+            source.x + source.width > textureWidth ||
+            source.y + source.height > textureHeight)
+        {
+            SDL_Log(
+                "Source rectangle is outside the texture boundaries."
+            );
+
+            return;
+        }
+
+
+        // --------------------------------------------------------
+        // Convert source pixel coordinates to normalized UVs.
+        //
+        // Source coordinates use a top-left origin.
+        //
+        // Half-texel correction:
+        // Sample from the center of the first and last pixels,
+        // instead of sampling exactly on the region boundaries.
+        //
+        // This helps prevent GL_LINEAR from sampling pixels
+        // belonging to neighboring sprites in the atlas.
+        // --------------------------------------------------------
+
+        const float u0 =
+            (source.x + 0.5f) /
+            static_cast<float>(textureWidth);
+
+        const float v0 =
+            (source.y + 0.5f) /
+            static_cast<float>(textureHeight);
+
+        const float u1 =
+            (source.x + source.width - 0.5f) /
+            static_cast<float>(textureWidth);
+
+        const float v1 =
+            (source.y + source.height - 0.5f) /
+            static_cast<float>(textureHeight);
+
+
+        // Update destination geometry and selected UV region.
+
+        if (!updateGeometry(
+            destination,
+            u0, v0,
+            u1, v1))
         {
             return;
         }
 
 
-        // Activate shader program.
+        // --------------------------------------------------------
+        // Configure shader
+        // --------------------------------------------------------
 
         glUseProgram(m_program);
 
-
-        // Select texture rendering mode.
-
         glUniform1i(m_useTextureUniform, GL_TRUE);
 
-
-        // Use white tint so the original image colors are preserved.
+        // White tint preserves original texture colors.
 
         glUniform4f(
             m_colorUniform,
@@ -717,9 +775,25 @@ namespace SDLGameEngine {
         );
 
 
-        // Activate texture unit 0.
+        // --------------------------------------------------------
+        // Bind texture
+        // --------------------------------------------------------
+
+        GLint previousActiveTexture = GL_TEXTURE0;
+
+        glGetIntegerv(
+            GL_ACTIVE_TEXTURE,
+            &previousActiveTexture
+        );
 
         glActiveTexture(GL_TEXTURE0);
+
+        GLint previousTextureBinding = 0;
+
+        glGetIntegerv(
+            GL_TEXTURE_BINDING_2D,
+            &previousTextureBinding
+        );
 
         glBindTexture(
             GL_TEXTURE_2D,
@@ -727,7 +801,9 @@ namespace SDLGameEngine {
         );
 
 
-        // Draw the textured rectangle.
+        // --------------------------------------------------------
+        // Draw textured rectangle
+        // --------------------------------------------------------
 
         glBindVertexArray(m_vao);
 
@@ -738,11 +814,20 @@ namespace SDLGameEngine {
         );
 
 
-        // Restore bindings.
+        // --------------------------------------------------------
+        // Restore OpenGL bindings
+        // --------------------------------------------------------
 
         glBindVertexArray(0);
 
-        glBindTexture(GL_TEXTURE_2D, 0);
+        glBindTexture(
+            GL_TEXTURE_2D,
+            static_cast<GLuint>(previousTextureBinding)
+        );
+
+        glActiveTexture(
+            static_cast<GLenum>(previousActiveTexture)
+        );
 
         glUseProgram(0);
     }
