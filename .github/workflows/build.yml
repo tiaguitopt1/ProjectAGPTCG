@@ -2,45 +2,29 @@ name: Build
 
 on:
   push:
-    branches: [ main, master, develop ]
   pull_request:
-    branches: [ main, master, develop ]
 
 jobs:
+  # ============================================================
+  # Windows - MSVC
+  # ============================================================
+
   build-windows:
+    name: Windows (MSVC)
     runs-on: windows-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup CMake
-        uses: lukka/get-cmake@latest
-        # CMake 3.25+ is required for presets schema version 6
-
-      - name: Setup Visual Studio
-        uses: microsoft/setup-msbuild@v1
-
-      - name: Cache vcpkg
-        uses: actions/cache@v4
-        with:
-          path: vcpkg
-          key: vcpkg-windows-${{ runner.os }}-${{ hashFiles('**/vcpkg.json') }}
-          restore-keys: |
-            vcpkg-windows-${{ runner.os }}-
-            vcpkg-windows-
-
       - name: Install vcpkg
-        if: steps.cache-vcpkg.outputs.cache-hit != 'true'
+        shell: pwsh
         run: |
-          git clone https://github.com/microsoft/vcpkg.git
-          cd vcpkg
-          .\bootstrap-vcpkg.bat -disableMetrics
+          git clone https://github.com/microsoft/vcpkg.git "$env:RUNNER_TEMP\vcpkg"
+          & "$env:RUNNER_TEMP\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+          "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" >> $env:GITHUB_ENV
 
-      - name: Set VCPKG_ROOT
-        run: |
-          echo "VCPKG_ROOT=$PWD\vcpkg" >> $env:GITHUB_ENV
-
-      - name: Configure (Debug)
+      - name: Configure
         run: cmake --preset default
 
       - name: Build (Debug)
@@ -49,44 +33,48 @@ jobs:
       - name: Build (Release)
         run: cmake --build --preset release
 
+  # ============================================================
+  # Linux - GCC
+  # ============================================================
+
   build-linux:
+    name: Linux (GCC)
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install build tools
+      - name: Install build tools and graphics dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ git
-
-      - name: Install Linux graphics dependencies
-        run: |
-          sudo apt-get install -y libsdl3-dev libbox2d-dev libglm-dev libgl1-mesa-dev xorg-dev
-
-      - name: Cache vcpkg
-        uses: actions/cache@v4
-        with:
-          path: vcpkg
-          key: vcpkg-linux-${{ runner.os }}-${{ hashFiles('**/vcpkg.json') }}
-          restore-keys: |
-            vcpkg-linux-${{ runner.os }}-
-            vcpkg-linux-
+          sudo apt-get install -y \
+            cmake \
+            build-essential \
+            git \
+            autoconf \
+            automake \
+            libtool \
+            pkg-config \
+            libx11-dev \
+            libxext-dev \
+            libxrandr-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxss-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libegl1-mesa-dev \
+            libgl1-mesa-dev
 
       - name: Install vcpkg
-        if: steps.cache-vcpkg.outputs.cache-hit != 'true'
         run: |
-          git clone https://github.com/microsoft/vcpkg.git
-          cd vcpkg
-          ./bootstrap-vcpkg.sh -disableMetrics
+          git clone https://github.com/microsoft/vcpkg.git "$RUNNER_TEMP/vcpkg"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
 
-      - name: Set VCPKG_ROOT
-        run: |
-          echo "VCPKG_ROOT=$PWD/vcpkg" >> $GITHUB_ENV
-          echo "VCPKG_ROOT=$PWD/vcpkg" >> $GITHUB_ENV
+      - name: Configure (Release)
+        run: cmake --preset default -DCMAKE_BUILD_TYPE=Release
 
-      - name: Configure (Debug)
-        run: cmake --preset default
-
-      - name: Build (Debug)
-        run: cmake --build --preset debug
+      - name: Build (Release)
+        run: cmake --build --preset release
