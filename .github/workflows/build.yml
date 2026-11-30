@@ -46,7 +46,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Install build tools and graphics dependencies
+      - name: Install SDL3/OpenGL build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -66,6 +66,7 @@ jobs:
             libxi-dev \
             libxss-dev \
             libxtst-dev \
+            libudev-dev \
             libxkbcommon-dev \
             libwayland-dev \
             libegl1-mesa-dev \
