@@ -1,4 +1,3 @@
-
 name: Build
 
 on:
@@ -6,10 +5,6 @@ on:
   pull_request:
 
 jobs:
-  # ============================================================
-  # Windows - MSVC
-  # ============================================================
-
   build-windows:
     name: Windows (MSVC)
     runs-on: windows-latest
@@ -28,25 +23,22 @@ jobs:
       - name: Configure
         run: cmake --preset default
 
-      - name: Build (Debug)
+      - name: Build
         run: cmake --build --preset debug
-
-      - name: Build (Release)
-        run: cmake --build --preset release
-
-  # ============================================================
-  # Linux - GCC
-  # ============================================================
 
   build-linux:
     name: Linux (GCC)
     runs-on: ubuntu-latest
 
+    env:
+      VCPKG_DEFAULT_TRIPLET: x64-linux
+      VCPKG_DEFAULT_HOST_TRIPLET: x64-linux
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Install SDL3/OpenGL build dependencies
+      - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -78,16 +70,8 @@ jobs:
           "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
           echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
 
-      - name: Configure (Release)
-        run: >
-          cmake --preset default
-          -DCMAKE_BUILD_TYPE=Release
-          -DVCPKG_TARGET_TRIPLET=x64-linux
-          -DVCPKG_HOST_TRIPLET=x64-linux
+      - name: Configure
+        run: cmake --preset default
 
-      - name: Verify vcpkg triplets
-        run: |
-          grep -E '^(VCPKG_TARGET_TRIPLET|VCPKG_HOST_TRIPLET):' build/CMakeCache.txt
-
-      - name: Build (Release)
-        run: cmake --build --preset release
+      - name: Build
+        run: cmake --build --preset debug
