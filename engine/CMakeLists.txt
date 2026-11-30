@@ -1,10 +1,16 @@
+
 add_library(SDLGameEngine STATIC
+    # Public API
     include/SDLGameEngine/Engine.h
+    include/SDLGameEngine/Game.h
+    include/SDLGameEngine/Level.h
     include/SDLGameEngine/Renderer.h
     include/SDLGameEngine/Texture.h
     include/SDLGameEngine/ResourceManager.h
     include/SDLGameEngine/ScrollingLayer.h
 
+    # Private implementation
+    src/EntryPoint.cpp
     src/Engine.cpp
     src/Platform/Platform.cpp
     src/Renderer/OpenGLRenderer.cpp
@@ -16,16 +22,20 @@ add_library(SDLGameEngine STATIC
 target_include_directories(SDLGameEngine
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
 target_link_libraries(SDLGameEngine
-    PUBLIC
+    PRIVATE
         SDL3::SDL3
+        box2d::box2d
         glad::glad
-        OpenGL::GL
+        glm::glm
 )
 
-# Function to copy shaders to a target's output directory
+# Copy shaders to a target's output directory.
 function(copy_engine_shaders target)
     if(NOT TARGET ${target})
         return()
@@ -42,14 +52,6 @@ function(copy_engine_shaders target)
         COMMENT "Copying engine shaders to ${target} output directory"
         VERBATIM
     )
-endfunction()
-
-function(enable_warnings target)
-    if(MSVC)
-        target_compile_options(${target} PRIVATE /W4)
-    else()
-        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
-    endif()
 endfunction()
 
 enable_warnings(SDLGameEngine)

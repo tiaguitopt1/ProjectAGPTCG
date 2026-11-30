@@ -2,6 +2,7 @@
 #include "SDLGameEngine/Engine.h"
 #include "SDLGameEngine/Renderer.h"
 #include "SDLGameEngine/ResourceManager.h"
+#include "SDLGameEngine/Level.h"
 
 #include "Platform/Platform.h"
 #include "Renderer/OpenGLRenderer.h"
@@ -11,6 +12,7 @@
 
 #include <memory>
 #include <utility>
+#include <stdexcept>
 
 namespace SDLGameEngine {
 
@@ -22,7 +24,6 @@ namespace SDLGameEngine {
         ~Impl() {
             shutdown();
         }
-
 
         // --------------------------------------------------------
         // Initialize engine
@@ -38,7 +39,6 @@ namespace SDLGameEngine {
 
             m_config = config;
 
-
             // ----------------------------------------------------
             // Initialize SDL3
             // ----------------------------------------------------
@@ -52,7 +52,6 @@ namespace SDLGameEngine {
             }
 
             m_sdlInitialized = true;
-
 
             // ----------------------------------------------------
             // Configure OpenGL 3.3 Core
@@ -83,7 +82,6 @@ namespace SDLGameEngine {
                 return false;
             }
 
-
             // ----------------------------------------------------
             // Create SDL window
             // ----------------------------------------------------
@@ -105,7 +103,6 @@ namespace SDLGameEngine {
                 return false;
             }
 
-
             // ----------------------------------------------------
             // Create OpenGL context
             // ----------------------------------------------------
@@ -122,7 +119,6 @@ namespace SDLGameEngine {
                 return false;
             }
 
-
             // ----------------------------------------------------
             // Initialize GLAD
             // ----------------------------------------------------
@@ -133,7 +129,6 @@ namespace SDLGameEngine {
                 shutdown();
                 return false;
             }
-
 
             // ----------------------------------------------------
             // Initialize OpenGL renderer
@@ -147,7 +142,6 @@ namespace SDLGameEngine {
                 shutdown();
                 return false;
             }
-
 
             // ----------------------------------------------------
             // Print OpenGL information
@@ -180,14 +174,12 @@ namespace SDLGameEngine {
                 : "Unknown"
             );
 
-
             m_running = true;
 
             SDL_Log("SDLGameEngine initialized successfully.");
 
             return true;
         }
-
 
         // --------------------------------------------------------
         // Main game loop - compatibility version
@@ -198,7 +190,6 @@ namespace SDLGameEngine {
             // Existing games can continue using render-only mode.
             run(UpdateCallback{}, std::move(renderCallback));
         }
-
 
         // --------------------------------------------------------
         // Main game loop - update and rendering
@@ -212,7 +203,6 @@ namespace SDLGameEngine {
             if (!m_running || !m_renderer || !m_window) {
                 return;
             }
-
 
             // ----------------------------------------------------
             // Initialize performance timer
@@ -228,23 +218,18 @@ namespace SDLGameEngine {
 
             Uint64 previousCounter = SDL_GetPerformanceCounter();
 
-
             // Maximum allowed delta time.
             // Prevents extremely large movement changes after
             // pauses or unusually long frames.
-
             constexpr float maxDeltaTime = 0.1f;
 
-
             SDL_Event event;
-
 
             // ----------------------------------------------------
             // Main loop
             // ----------------------------------------------------
 
             while (m_running) {
-
 
                 // ------------------------------------------------
                 // 1. Process SDL events
@@ -261,7 +246,6 @@ namespace SDLGameEngine {
                     break;
                 }
 
-
                 // ------------------------------------------------
                 // 2. Calculate Delta Time
                 // ------------------------------------------------
@@ -274,22 +258,17 @@ namespace SDLGameEngine {
 
                 previousCounter = currentCounter;
 
-
                 // Convert performance counter ticks into seconds.
-
                 float deltaTime =
                     static_cast<float>(
                         static_cast<double>(elapsedTicks) /
                         static_cast<double>(performanceFrequency)
                         );
 
-
                 // Prevent a very large update after a slow frame.
-
                 if (deltaTime > maxDeltaTime) {
                     deltaTime = maxDeltaTime;
                 }
-
 
                 // ------------------------------------------------
                 // 3. Update game state
@@ -298,7 +277,6 @@ namespace SDLGameEngine {
                 if (updateCallback) {
                     updateCallback(deltaTime);
                 }
-
 
                 // ------------------------------------------------
                 // 4. Clear screen
@@ -313,7 +291,6 @@ namespace SDLGameEngine {
 
                 m_renderer->clear(backgroundColor);
 
-
                 // ------------------------------------------------
                 // 5. Render game
                 // ------------------------------------------------
@@ -321,7 +298,6 @@ namespace SDLGameEngine {
                 if (renderCallback) {
                     renderCallback(*m_renderer);
                 }
-
 
                 // ------------------------------------------------
                 // 6. Present frame
@@ -331,7 +307,6 @@ namespace SDLGameEngine {
             }
         }
 
-
         // --------------------------------------------------------
         // Access ResourceManager
         // --------------------------------------------------------
@@ -339,7 +314,6 @@ namespace SDLGameEngine {
         ResourceManager& getResourceManager() {
             return m_resourceManager;
         }
-
 
         // --------------------------------------------------------
         // Shutdown engine
@@ -349,21 +323,15 @@ namespace SDLGameEngine {
 
             m_running = false;
 
-
             // Destroy textures before the OpenGL context.
-
             m_resourceManager.clear();
 
-
             // Destroy renderer and its OpenGL resources.
-
             if (m_renderer) {
                 m_renderer.reset();
             }
 
-
             // Destroy OpenGL context.
-
             if (m_context) {
 
                 if (!SDL_GL_DestroyContext(m_context)) {
@@ -376,23 +344,18 @@ namespace SDLGameEngine {
                 m_context = nullptr;
             }
 
-
             // Destroy SDL window.
-
             if (m_window) {
                 SDL_DestroyWindow(m_window);
                 m_window = nullptr;
             }
 
-
             // Shutdown SDL.
-
             if (m_sdlInitialized) {
                 SDL_Quit();
                 m_sdlInitialized = false;
             }
         }
-
 
         // --------------------------------------------------------
         // State
@@ -401,7 +364,6 @@ namespace SDLGameEngine {
         bool isRunning() const {
             return m_running;
         }
-
 
     private:
 
@@ -420,7 +382,6 @@ namespace SDLGameEngine {
         EngineConfig m_config;
     };
 
-
     // ============================================================
     // Public Engine implementation
     // ============================================================
@@ -430,13 +391,51 @@ namespace SDLGameEngine {
     {
     }
 
-    Engine::~Engine() = default;
+    Engine::Engine(const EngineConfig& config)
+        : Engine()
+    {
+        if (!initialize(config)) {
+            throw std::runtime_error(
+                "Failed to initialize SDLGameEngine."
+            );
+        }
+    }
 
+    Engine::~Engine() = default;
 
     bool Engine::initialize(const EngineConfig& config) {
         return m_impl->initialize(config);
     }
 
+    // ------------------------------------------------------------
+    // Run a complete Level
+    // ------------------------------------------------------------
+
+    void Engine::run(std::unique_ptr<Level> level) {
+
+        if (!level) {
+            throw std::invalid_argument(
+                "Cannot run the engine with a null Level."
+            );
+        }
+
+        // Keep ownership of the level for the entire game loop.
+        // The callbacks use this pointer while the unique_ptr
+        // remains alive in this function.
+        Level* activeLevel = level.get();
+
+        m_impl->run(
+            [activeLevel](float deltaTime) {
+                activeLevel->update(deltaTime);
+            },
+
+            [activeLevel](Renderer& renderer) {
+                activeLevel->render(renderer);
+            }
+        );
+
+        // The Level is destroyed here, before the Engine itself.
+    }
 
     // ------------------------------------------------------------
     // Render-only run
@@ -445,7 +444,6 @@ namespace SDLGameEngine {
     void Engine::run(RenderCallback renderCallback) {
         m_impl->run(std::move(renderCallback));
     }
-
 
     // ------------------------------------------------------------
     // Update + Render run
@@ -461,16 +459,13 @@ namespace SDLGameEngine {
         );
     }
 
-
     void Engine::shutdown() {
         m_impl->shutdown();
     }
 
-
     bool Engine::isRunning() const {
         return m_impl->isRunning();
     }
-
 
     ResourceManager& Engine::getResourceManager() {
         return m_impl->getResourceManager();
