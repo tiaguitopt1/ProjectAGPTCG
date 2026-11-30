@@ -54,6 +54,7 @@ jobs:
             build-essential \
             git \
             autoconf \
+            autoconf-archive \
             automake \
             libtool \
             pkg-config \
