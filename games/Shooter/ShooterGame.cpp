@@ -1,4 +1,3 @@
-
 #include "ShooterGame.h"
 #include "ShooterLevel.h"
 
@@ -62,13 +61,34 @@ namespace Shooter {
             << " x "
             << m_blocks->getHeight()
             << std::endl;
+
+        // --------------------------------------------------------
+        // Load player spaceship
+        // --------------------------------------------------------
+
+        m_ship = resources.loadTexture("Ship1.bmp");
+
+        if (m_ship == nullptr) {
+            throw std::runtime_error(
+                "Failed to load Ship1.bmp!"
+            );
+        }
+
+        std::cout << "Player ship texture loaded: "
+            << m_ship->getWidth()
+            << " x "
+            << m_ship->getHeight()
+            << std::endl;
     }
 
 
     std::unique_ptr<SDLGameEngine::Level>
         ShooterGame::create_first_level() {
 
-        if (m_background == nullptr || m_blocks == nullptr) {
+        if (m_background == nullptr ||
+            m_blocks == nullptr ||
+            m_ship == nullptr) {
+
             throw std::runtime_error(
                 "Shooter resources were not loaded before creating the level."
             );
@@ -77,6 +97,7 @@ namespace Shooter {
         return std::make_unique<ShooterLevel>(
             *m_background,
             *m_blocks,
+            *m_ship,
             windowWidth,
             windowHeight
         );

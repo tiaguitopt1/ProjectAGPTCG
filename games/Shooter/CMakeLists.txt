@@ -1,9 +1,11 @@
-
 add_executable(Shooter
     ShooterGame.cpp
     ShooterLevel.cpp
+    Player.cpp
+
     ShooterGame.h
     ShooterLevel.h
+    Player.h
 )
 
 target_link_libraries(Shooter

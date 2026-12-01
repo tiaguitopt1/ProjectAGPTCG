@@ -1,4 +1,3 @@
-
 add_library(SDLGameEngine STATIC
     # Public API
     include/SDLGameEngine/Engine.h
@@ -8,6 +7,7 @@ add_library(SDLGameEngine STATIC
     include/SDLGameEngine/Texture.h
     include/SDLGameEngine/ResourceManager.h
     include/SDLGameEngine/ScrollingLayer.h
+    include/SDLGameEngine/InputState.h
 
     # Private implementation
     src/EntryPoint.cpp
@@ -17,6 +17,10 @@ add_library(SDLGameEngine STATIC
     src/Resources/Texture.cpp
     src/Resources/ResourceManager.cpp
     src/Graphics/ScrollingLayer.cpp
+
+    # Input system
+    src/Input/InputManager.h
+    src/Input/InputManager.cpp
 )
 
 target_include_directories(SDLGameEngine

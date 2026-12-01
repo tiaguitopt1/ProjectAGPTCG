@@ -1,7 +1,7 @@
-
 #pragma once
 
 #include "SDLGameEngine/Game.h"
+#include "SDLGameEngine/Texture.h"
 
 namespace Shooter {
 
@@ -17,6 +17,7 @@ namespace Shooter {
     private:
         SDLGameEngine::Texture* m_background = nullptr;
         SDLGameEngine::Texture* m_blocks = nullptr;
+        SDLGameEngine::Texture* m_ship = nullptr;
 
         static constexpr int windowWidth = 800;
         static constexpr int windowHeight = 600;

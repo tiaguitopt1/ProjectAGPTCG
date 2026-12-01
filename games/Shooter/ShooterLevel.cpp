@@ -1,4 +1,3 @@
-
 #include "ShooterLevel.h"
 
 #include "SDLGameEngine/Texture.h"
@@ -53,12 +52,14 @@ namespace Shooter {
     ShooterLevel::ShooterLevel(
         const Texture& background,
         const Texture& blocks,
+        const Texture& playerTexture,
         int windowWidth,
         int windowHeight
     )
         : m_background(background),
         m_blocks(blocks),
         m_windowWidth(windowWidth),
+        m_player(playerTexture, windowWidth, windowHeight),
 
         m_leftWallLayer(
             static_cast<float>(windowHeight),
@@ -572,7 +573,7 @@ namespace Shooter {
 
 
     // ============================================================
-    // UPDATE
+    // UPDATE - WITHOUT INPUT
     // ============================================================
 
     void ShooterLevel::update(float deltaTime) {
@@ -584,6 +585,23 @@ namespace Shooter {
 
         m_leftForegroundLayer.update(deltaTime);
         m_rightForegroundLayer.update(deltaTime);
+    }
+
+
+    // ============================================================
+    // UPDATE - WITH INPUT
+    // ============================================================
+
+    void ShooterLevel::update(
+        float deltaTime,
+        const SDLGameEngine::InputState& input
+    ) {
+
+        // Update the existing scrolling scenery.
+        update(deltaTime);
+
+        // Update the player ship.
+        m_player.update(deltaTime, input);
     }
 
 
@@ -607,9 +625,12 @@ namespace Shooter {
         // 3. Draw central obstacles.
         m_obstacleLayer.render(renderer);
 
-        // 4. Draw foreground scenery last.
+        // 4. Draw foreground scenery.
         m_leftForegroundLayer.render(renderer);
         m_rightForegroundLayer.render(renderer);
+
+        // 5. Draw player ship on top of the scenery.
+        m_player.render(renderer);
     }
 
 } // namespace Shooter

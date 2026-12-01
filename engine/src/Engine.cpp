@@ -1,15 +1,17 @@
-
 #include "SDLGameEngine/Engine.h"
 #include "SDLGameEngine/Renderer.h"
 #include "SDLGameEngine/ResourceManager.h"
 #include "SDLGameEngine/Level.h"
+#include "SDLGameEngine/InputState.h"
 
 #include "Platform/Platform.h"
 #include "Renderer/OpenGLRenderer.h"
+#include "Input/InputManager.h"
 
 #include <SDL3/SDL.h>
 #include <glad/glad.h>
 
+#include <functional>
 #include <memory>
 #include <utility>
 #include <stdexcept>
@@ -40,10 +42,10 @@ namespace SDLGameEngine {
             m_config = config;
 
             // ----------------------------------------------------
-            // Initialize SDL3
+            // Initialize SDL3 and Gamepad subsystem
             // ----------------------------------------------------
 
-            if (!SDL_Init(SDL_INIT_VIDEO)) {
+            if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
                 SDL_Log("SDL_Init failed: %s", SDL_GetError());
 
                 SDL_Quit();
@@ -52,6 +54,12 @@ namespace SDLGameEngine {
             }
 
             m_sdlInitialized = true;
+
+            // ----------------------------------------------------
+            // Initialize InputManager
+            // ----------------------------------------------------
+
+            m_inputManager.initialize();
 
             // ----------------------------------------------------
             // Configure OpenGL 3.3 Core
@@ -182,21 +190,45 @@ namespace SDLGameEngine {
         }
 
         // --------------------------------------------------------
-        // Main game loop - compatibility version
+        // Main game loop - render-only compatibility version
         // --------------------------------------------------------
 
         void run(RenderCallback renderCallback) {
-
-            // Existing games can continue using render-only mode.
-            run(UpdateCallback{}, std::move(renderCallback));
+            runWithInput({}, std::move(renderCallback));
         }
 
         // --------------------------------------------------------
-        // Main game loop - update and rendering
+        // Main game loop - update and rendering compatibility API
         // --------------------------------------------------------
 
         void run(
             UpdateCallback updateCallback,
+            RenderCallback renderCallback
+        ) {
+            std::function<void(float, const InputState&)> inputUpdateCallback;
+
+            if (updateCallback) {
+                inputUpdateCallback =
+                    [callback = std::move(updateCallback)](
+                        float deltaTime,
+                        const InputState& /*input*/
+                        ) {
+                            callback(deltaTime);
+                    };
+            }
+
+            runWithInput(
+                std::move(inputUpdateCallback),
+                std::move(renderCallback)
+            );
+        }
+
+        // --------------------------------------------------------
+        // Main game loop - input-aware update and rendering
+        // --------------------------------------------------------
+
+        void runWithInput(
+            std::function<void(float, const InputState&)> updateCallback,
             RenderCallback renderCallback
         ) {
 
@@ -219,8 +251,6 @@ namespace SDLGameEngine {
             Uint64 previousCounter = SDL_GetPerformanceCounter();
 
             // Maximum allowed delta time.
-            // Prevents extremely large movement changes after
-            // pauses or unusually long frames.
             constexpr float maxDeltaTime = 0.1f;
 
             SDL_Event event;
@@ -240,6 +270,10 @@ namespace SDLGameEngine {
                     if (event.type == SDL_EVENT_QUIT) {
                         m_running = false;
                     }
+
+                    // Pass gamepad connection/disconnection events
+                    // to the InputManager.
+                    m_inputManager.processEvent(event);
                 }
 
                 if (!m_running) {
@@ -247,7 +281,14 @@ namespace SDLGameEngine {
                 }
 
                 // ------------------------------------------------
-                // 2. Calculate Delta Time
+                // 2. Get current input actions
+                // ------------------------------------------------
+
+                const InputState input =
+                    m_inputManager.getState();
+
+                // ------------------------------------------------
+                // 3. Calculate Delta Time
                 // ------------------------------------------------
 
                 const Uint64 currentCounter =
@@ -271,15 +312,15 @@ namespace SDLGameEngine {
                 }
 
                 // ------------------------------------------------
-                // 3. Update game state
+                // 4. Update game state
                 // ------------------------------------------------
 
                 if (updateCallback) {
-                    updateCallback(deltaTime);
+                    updateCallback(deltaTime, input);
                 }
 
                 // ------------------------------------------------
-                // 4. Clear screen
+                // 5. Clear screen
                 // ------------------------------------------------
 
                 const Color backgroundColor = {
@@ -292,7 +333,7 @@ namespace SDLGameEngine {
                 m_renderer->clear(backgroundColor);
 
                 // ------------------------------------------------
-                // 5. Render game
+                // 6. Render game
                 // ------------------------------------------------
 
                 if (renderCallback) {
@@ -300,7 +341,7 @@ namespace SDLGameEngine {
                 }
 
                 // ------------------------------------------------
-                // 6. Present frame
+                // 7. Present frame
                 // ------------------------------------------------
 
                 SDL_GL_SwapWindow(m_window);
@@ -322,6 +363,9 @@ namespace SDLGameEngine {
         void shutdown() {
 
             m_running = false;
+
+            // Close gamepad before shutting down SDL.
+            m_inputManager.shutdown();
 
             // Destroy textures before the OpenGL context.
             m_resourceManager.clear();
@@ -372,6 +416,9 @@ namespace SDLGameEngine {
 
         SDL_Window* m_window = nullptr;
         SDL_GLContext m_context = nullptr;
+
+        // Engine owns the InputManager.
+        InputManager m_inputManager;
 
         // Engine owns the ResourceManager.
         ResourceManager m_resourceManager;
@@ -424,9 +471,12 @@ namespace SDLGameEngine {
         // remains alive in this function.
         Level* activeLevel = level.get();
 
-        m_impl->run(
-            [activeLevel](float deltaTime) {
-                activeLevel->update(deltaTime);
+        m_impl->runWithInput(
+            [activeLevel](
+                float deltaTime,
+                const InputState& input
+                ) {
+                    activeLevel->update(deltaTime, input);
             },
 
             [activeLevel](Renderer& renderer) {
