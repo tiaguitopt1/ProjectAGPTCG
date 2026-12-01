@@ -15,17 +15,26 @@ namespace Shooter {
             int windowHeight
         );
 
-        // Update horizontal and vertical movement.
         void update(
             float deltaTime,
             const SDLGameEngine::InputState& input
         );
 
-        // Render the player ship.
         void render(
             SDLGameEngine::Renderer& renderer
         ) const;
 
+        float getCenterX() const noexcept {
+            return m_x + shipWidth * 0.5f;
+        }
+
+        float getCenterY() const noexcept {
+            return m_y + shipHeight * 0.5f;
+        }
+
+        float getTopY() const noexcept {
+            return m_y;
+        }
 
     private:
 
@@ -43,7 +52,6 @@ namespace Shooter {
 
         static constexpr float frameDuration = 0.10f;
 
-        // The ResourceManager owns the actual texture.
         const SDLGameEngine::Texture& m_texture;
 
         float m_windowWidth;
@@ -56,7 +64,6 @@ namespace Shooter {
 
         float m_frameTime = 0.0f;
 
-        // Frame 3 is the neutral ship position.
         int m_currentFrame = 3;
 
         void setDirection(Direction direction);

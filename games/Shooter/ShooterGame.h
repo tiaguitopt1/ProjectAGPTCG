@@ -18,6 +18,11 @@ namespace Shooter {
         SDLGameEngine::Texture* m_background = nullptr;
         SDLGameEngine::Texture* m_blocks = nullptr;
         SDLGameEngine::Texture* m_ship = nullptr;
+        SDLGameEngine::Texture* m_projectile = nullptr;
+
+        SDLGameEngine::Texture* m_loner = nullptr;
+        SDLGameEngine::Texture* m_enemyProjectile = nullptr;
+        SDLGameEngine::Texture* m_rusher = nullptr;
 
         static constexpr int windowWidth = 800;
         static constexpr int windowHeight = 600;

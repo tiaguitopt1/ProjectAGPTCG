@@ -2,10 +2,18 @@ add_executable(Shooter
     ShooterGame.cpp
     ShooterLevel.cpp
     Player.cpp
+    Projectile.cpp
+    Loner.cpp
+    EnemyProjectile.cpp
+    Rusher.cpp
 
     ShooterGame.h
     ShooterLevel.h
     Player.h
+    Projectile.h
+    Loner.h
+    EnemyProjectile.h
+    Rusher.h
 )
 
 target_link_libraries(Shooter

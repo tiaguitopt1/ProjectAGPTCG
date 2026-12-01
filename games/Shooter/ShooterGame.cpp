@@ -79,6 +79,73 @@ namespace Shooter {
             << " x "
             << m_ship->getHeight()
             << std::endl;
+
+        // --------------------------------------------------------
+        // Load player projectile
+        // --------------------------------------------------------
+
+        m_projectile = resources.loadTexture("missile.bmp");
+
+        if (m_projectile == nullptr) {
+            throw std::runtime_error(
+                "Failed to load missile.bmp!"
+            );
+        }
+
+        // --------------------------------------------------------
+        // Load Loner enemy
+        // --------------------------------------------------------
+
+        m_loner = resources.loadTexture("LonerA.bmp");
+
+        if (m_loner == nullptr) {
+            throw std::runtime_error(
+                "Failed to load LonerA.bmp!"
+            );
+        }
+
+        std::cout << "Loner texture loaded: "
+            << m_loner->getWidth()
+            << " x "
+            << m_loner->getHeight()
+            << std::endl;
+
+        // --------------------------------------------------------
+        // Load enemy projectile
+        // --------------------------------------------------------
+
+        m_enemyProjectile =
+            resources.loadTexture("EnWeap6.bmp");
+
+        if (m_enemyProjectile == nullptr) {
+            throw std::runtime_error(
+                "Failed to load EnWeap6.bmp!"
+            );
+        }
+
+        std::cout << "Enemy projectile texture loaded: "
+            << m_enemyProjectile->getWidth()
+            << " x "
+            << m_enemyProjectile->getHeight()
+            << std::endl;
+
+        // --------------------------------------------------------
+        // Load Rusher enemy
+        // --------------------------------------------------------
+
+        m_rusher = resources.loadTexture("rusher.bmp");
+
+        if (m_rusher == nullptr) {
+            throw std::runtime_error(
+                "Failed to load rusher.bmp!"
+            );
+        }
+
+        std::cout << "Rusher texture loaded: "
+            << m_rusher->getWidth()
+            << " x "
+            << m_rusher->getHeight()
+            << std::endl;
     }
 
 
@@ -87,7 +154,11 @@ namespace Shooter {
 
         if (m_background == nullptr ||
             m_blocks == nullptr ||
-            m_ship == nullptr) {
+            m_ship == nullptr ||
+            m_projectile == nullptr ||
+            m_loner == nullptr ||
+            m_enemyProjectile == nullptr ||
+            m_rusher == nullptr) {
 
             throw std::runtime_error(
                 "Shooter resources were not loaded before creating the level."
@@ -98,6 +169,10 @@ namespace Shooter {
             *m_background,
             *m_blocks,
             *m_ship,
+            *m_projectile,
+            *m_loner,
+            *m_enemyProjectile,
+            *m_rusher,
             windowWidth,
             windowHeight
         );

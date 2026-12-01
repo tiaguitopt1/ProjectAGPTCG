@@ -2,7 +2,10 @@
 
 #include "SDLGameEngine/Texture.h"
 
+#include <algorithm>
 #include <iostream>
+#include <memory>
+#include <random>
 #include <stdexcept>
 
 namespace {
@@ -26,6 +29,12 @@ namespace {
 
     constexpr int foregroundSpritesPerSide = 20;
 
+    // Initial Loner position.
+    constexpr float lonerInitialY = 80.0f;
+
+    // Initial Rusher position.
+    constexpr float rusherInitialY = -32.0f;
+
 
     // ------------------------------------------------------------
     // Helper
@@ -38,6 +47,37 @@ namespace {
         if (!success) {
             throw std::runtime_error(errorMessage);
         }
+    }
+
+
+    // ------------------------------------------------------------
+    // Rusher spawn position
+    // ------------------------------------------------------------
+
+    float getRandomRusherX(int windowWidth) {
+
+        constexpr float sideMargin = 160.0f;
+        constexpr float rusherWidth = 64.0f;
+
+        const float minimumX = sideMargin;
+
+        const float maximumX = std::max(
+            minimumX,
+            static_cast<float>(windowWidth) -
+            sideMargin -
+            rusherWidth
+        );
+
+        static std::mt19937 randomEngine{
+            std::random_device{}()
+        };
+
+        std::uniform_real_distribution<float> distribution(
+            minimumX,
+            maximumX
+        );
+
+        return distribution(randomEngine);
     }
 
 }
@@ -53,13 +93,23 @@ namespace Shooter {
         const Texture& background,
         const Texture& blocks,
         const Texture& playerTexture,
+        const Texture& projectileTexture,
+        const Texture& lonerTexture,
+        const Texture& enemyProjectileTexture,
+        const Texture& rusherTexture,
         int windowWidth,
         int windowHeight
     )
         : m_background(background),
         m_blocks(blocks),
+        m_projectileTexture(projectileTexture),
+        m_lonerTexture(lonerTexture),
+        m_enemyProjectileTexture(enemyProjectileTexture),
+        m_rusherTexture(rusherTexture),
         m_windowWidth(windowWidth),
+        m_windowHeight(windowHeight),
         m_player(playerTexture, windowWidth, windowHeight),
+        m_loner(lonerTexture, windowWidth, lonerInitialY),
 
         m_leftWallLayer(
             static_cast<float>(windowHeight),
@@ -549,8 +599,20 @@ namespace Shooter {
 
 
         // ========================================================
+        // INITIALIZE RUSHER
+        // ========================================================
+
+        // Spawn the first Rusher immediately.
+        spawnRusher();
+
+
+        // ========================================================
         // DEBUG INFORMATION
         // ========================================================
+
+        std::cout << "Central obstacles: "
+            << m_obstacleLayer.getSpriteCount()
+            << std::endl;
 
         std::cout << "Left foreground sprites: "
             << m_leftForegroundLayer.getSpriteCount()
@@ -565,9 +627,10 @@ namespace Shooter {
             m_rightForegroundLayer.getSpriteCount()
             << std::endl;
 
-        std::cout << "Foreground speed: "
-            << foregroundSpeed
-            << " pixels per second."
+        std::cout << "Loner initialized at: "
+            << m_loner.getCenterX()
+            << ", "
+            << m_loner.getCenterY()
             << std::endl;
     }
 
@@ -578,6 +641,14 @@ namespace Shooter {
 
     void ShooterLevel::update(float deltaTime) {
 
+        if (deltaTime <= 0.0f) {
+            return;
+        }
+
+        // --------------------------------------------------------
+        // Update scenery
+        // --------------------------------------------------------
+
         m_leftWallLayer.update(deltaTime);
         m_rightWallLayer.update(deltaTime);
 
@@ -585,6 +656,38 @@ namespace Shooter {
 
         m_leftForegroundLayer.update(deltaTime);
         m_rightForegroundLayer.update(deltaTime);
+
+        // --------------------------------------------------------
+        // Update player projectiles
+        // --------------------------------------------------------
+
+        updateProjectiles(deltaTime);
+
+        // --------------------------------------------------------
+        // Update Loner
+        // --------------------------------------------------------
+
+        m_loner.update(deltaTime);
+
+        // --------------------------------------------------------
+        // Update Rushers
+        // --------------------------------------------------------
+
+        updateRushers(deltaTime);
+
+        // --------------------------------------------------------
+        // Update existing enemy projectiles
+        // --------------------------------------------------------
+
+        updateEnemyProjectiles(deltaTime);
+
+        // --------------------------------------------------------
+        // Create enemy projectile when ready
+        // --------------------------------------------------------
+
+        if (m_loner.consumeFireRequest()) {
+            fireEnemyProjectile();
+        }
     }
 
 
@@ -597,11 +700,189 @@ namespace Shooter {
         const SDLGameEngine::InputState& input
     ) {
 
-        // Update the existing scrolling scenery.
+        if (deltaTime <= 0.0f) {
+            return;
+        }
+
+        // Update player movement first.
+        m_player.update(deltaTime, input);
+
+        // Update scenery, enemies and existing projectiles.
         update(deltaTime);
 
-        // Update the player ship.
-        m_player.update(deltaTime, input);
+        // --------------------------------------------------------
+        // Continuous player firing
+        // --------------------------------------------------------
+
+        if (input.fire) {
+
+            m_fireTimer -= deltaTime;
+
+            // Fire immediately and then repeat at fixed intervals.
+            while (m_fireTimer <= 0.0f) {
+
+                fireProjectile();
+
+                m_fireTimer += fireInterval;
+            }
+        }
+        else {
+
+            // The next press should fire immediately.
+            m_fireTimer = 0.0f;
+        }
+    }
+
+
+    // ============================================================
+    // CREATE PLAYER PROJECTILE
+    // ============================================================
+
+    void ShooterLevel::fireProjectile() {
+
+        const float projectileX =
+            m_player.getCenterX() - Projectile::width * 0.5f;
+
+        const float projectileY =
+            m_player.getTopY() - Projectile::height;
+
+        m_projectiles.push_back(
+            std::make_unique<Projectile>(
+                m_projectileTexture,
+                projectileX,
+                projectileY
+            )
+        );
+    }
+
+
+    // ============================================================
+    // UPDATE PLAYER PROJECTILES
+    // ============================================================
+
+    void ShooterLevel::updateProjectiles(float deltaTime) {
+
+        for (const auto& projectile : m_projectiles) {
+            projectile->update(deltaTime);
+        }
+
+        m_projectiles.erase(
+            std::remove_if(
+                m_projectiles.begin(),
+                m_projectiles.end(),
+                [this](const std::unique_ptr<Projectile>& projectile) {
+                    return projectile->isOffScreen(
+                        static_cast<float>(m_windowHeight)
+                    );
+                }
+            ),
+            m_projectiles.end()
+        );
+    }
+
+
+    // ============================================================
+    // CREATE ENEMY PROJECTILE
+    // ============================================================
+
+    void ShooterLevel::fireEnemyProjectile() {
+
+        // The projectile starts at the centre of the Loner
+        // and targets the player's current centre position.
+
+        m_enemyProjectiles.push_back(
+            std::make_unique<EnemyProjectile>(
+                m_enemyProjectileTexture,
+                m_loner.getCenterX(),
+                m_loner.getCenterY(),
+                m_player.getCenterX(),
+                m_player.getCenterY()
+            )
+        );
+    }
+
+
+    // ============================================================
+    // UPDATE ENEMY PROJECTILES
+    // ============================================================
+
+    void ShooterLevel::updateEnemyProjectiles(float deltaTime) {
+
+        for (const auto& projectile : m_enemyProjectiles) {
+            projectile->update(deltaTime);
+        }
+
+        // Remove enemy projectiles outside the window.
+        m_enemyProjectiles.erase(
+            std::remove_if(
+                m_enemyProjectiles.begin(),
+                m_enemyProjectiles.end(),
+                [this](const std::unique_ptr<EnemyProjectile>& projectile) {
+
+                    return projectile->isOffScreen(
+                        static_cast<float>(m_windowWidth),
+                        static_cast<float>(m_windowHeight)
+                    );
+                }
+            ),
+            m_enemyProjectiles.end()
+        );
+    }
+
+
+    // ============================================================
+    // CREATE RUSHER
+    // ============================================================
+
+    void ShooterLevel::spawnRusher() {
+
+        const float spawnX = getRandomRusherX(m_windowWidth);
+
+        m_rushers.push_back(
+            std::make_unique<Rusher>(
+                m_rusherTexture,
+                spawnX,
+                rusherInitialY
+            )
+        );
+    }
+
+
+    // ============================================================
+    // UPDATE RUSHERS
+    // ============================================================
+
+    void ShooterLevel::updateRushers(float deltaTime) {
+
+        // Update all active Rushers.
+        for (const auto& rusher : m_rushers) {
+            rusher->update(deltaTime);
+        }
+
+        // Remove Rushers that have completely left the screen.
+        m_rushers.erase(
+            std::remove_if(
+                m_rushers.begin(),
+                m_rushers.end(),
+                [this](const std::unique_ptr<Rusher>& rusher) {
+
+                    return rusher->isOffScreen(
+                        static_cast<float>(m_windowHeight)
+                    );
+                }
+            ),
+            m_rushers.end()
+        );
+
+        // Spawn new Rushers at fixed intervals.
+        m_rusherSpawnTimer += deltaTime;
+
+        while (m_rusherSpawnTimer >= rusherSpawnInterval) {
+
+            m_rusherSpawnTimer -= rusherSpawnInterval;
+
+            spawnRusher();
+        }
     }
 
 
@@ -629,7 +910,25 @@ namespace Shooter {
         m_leftForegroundLayer.render(renderer);
         m_rightForegroundLayer.render(renderer);
 
-        // 5. Draw player ship on top of the scenery.
+        // 5. Draw Loner.
+        m_loner.render(renderer);
+
+        // 6. Draw Rushers.
+        for (const auto& rusher : m_rushers) {
+            rusher->render(renderer);
+        }
+
+        // 7. Draw player projectiles.
+        for (const auto& projectile : m_projectiles) {
+            projectile->render(renderer);
+        }
+
+        // 8. Draw enemy projectiles.
+        for (const auto& projectile : m_enemyProjectiles) {
+            projectile->render(renderer);
+        }
+
+        // 9. Draw player ship last.
         m_player.render(renderer);
     }
 
