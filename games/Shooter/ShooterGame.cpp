@@ -146,6 +146,24 @@ namespace Shooter {
             << " x "
             << m_rusher->getHeight()
             << std::endl;
+
+        // --------------------------------------------------------
+        // Load explosion animation
+        // --------------------------------------------------------
+
+        m_explosion = resources.loadTexture("explode64.bmp");
+
+        if (m_explosion == nullptr) {
+            throw std::runtime_error(
+                "Failed to load explode64.bmp!"
+            );
+        }
+
+        std::cout << "Explosion texture loaded: "
+            << m_explosion->getWidth()
+            << " x "
+            << m_explosion->getHeight()
+            << std::endl;
     }
 
 
@@ -158,7 +176,8 @@ namespace Shooter {
             m_projectile == nullptr ||
             m_loner == nullptr ||
             m_enemyProjectile == nullptr ||
-            m_rusher == nullptr) {
+            m_rusher == nullptr ||
+            m_explosion == nullptr) {
 
             throw std::runtime_error(
                 "Shooter resources were not loaded before creating the level."
@@ -173,6 +192,7 @@ namespace Shooter {
             *m_loner,
             *m_enemyProjectile,
             *m_rusher,
+            *m_explosion,
             windowWidth,
             windowHeight
         );

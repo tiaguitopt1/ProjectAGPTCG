@@ -131,6 +131,23 @@ namespace Shooter {
 
 
     // ============================================================
+    // SET POSITION
+    // ============================================================
+
+    void Player::setPosition(float x, float y) noexcept {
+
+        const float maxX =
+            std::max(0.0f, m_windowWidth - shipWidth);
+
+        const float maxY =
+            std::max(0.0f, m_windowHeight - shipHeight);
+
+        m_x = std::clamp(x, 0.0f, maxX);
+        m_y = std::clamp(y, 0.0f, maxY);
+    }
+
+
+    // ============================================================
     // SET DIRECTION
     // ============================================================
 

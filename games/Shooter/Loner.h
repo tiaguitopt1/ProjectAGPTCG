@@ -25,7 +25,7 @@ namespace Shooter {
         // Returns true once when a shot is ready.
         bool consumeFireRequest() noexcept;
 
-        // Position information used to create enemy projectiles.
+        // Position information used for physics and projectiles.
         float getCenterX() const noexcept {
             return m_x + width * 0.5f;
         }
@@ -34,6 +34,13 @@ namespace Shooter {
             return m_y + height * 0.5f;
         }
 
+        float getCollisionWidth() const noexcept {
+            return width;
+        }
+
+        float getCollisionHeight() const noexcept {
+            return height;
+        }
 
     private:
 

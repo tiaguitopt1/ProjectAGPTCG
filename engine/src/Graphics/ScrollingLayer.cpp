@@ -432,4 +432,24 @@ namespace SDLGameEngine {
         return count;
     }
 
+
+    // ------------------------------------------------------------
+    // Get sprite destination rectangles
+    // ------------------------------------------------------------
+
+    std::vector<Rectangle> ScrollingLayer::getSpriteDestinations() const
+    {
+        std::vector<Rectangle> destinations;
+        destinations.reserve(getSpriteCount());
+
+        for (const Sprite& sprite : m_sprites) {
+
+            if (!sprite.isSpacer) {
+                destinations.push_back(sprite.destination);
+            }
+        }
+
+        return destinations;
+    }
+
 } // namespace SDLGameEngine

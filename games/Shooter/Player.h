@@ -24,6 +24,14 @@ namespace Shooter {
             SDLGameEngine::Renderer& renderer
         ) const;
 
+        float getX() const noexcept {
+            return m_x;
+        }
+
+        float getY() const noexcept {
+            return m_y;
+        }
+
         float getCenterX() const noexcept {
             return m_x + shipWidth * 0.5f;
         }
@@ -35,6 +43,9 @@ namespace Shooter {
         float getTopY() const noexcept {
             return m_y;
         }
+
+        // Used by the level to move the ship outside a detected obstacle.
+        void setPosition(float x, float y) noexcept;
 
     private:
 

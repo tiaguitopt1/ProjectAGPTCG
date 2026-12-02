@@ -25,7 +25,7 @@ namespace Shooter {
         // Check whether the Rusher has left the bottom of the window.
         bool isOffScreen(float windowHeight) const noexcept;
 
-        // Position information for future collision detection.
+        // Position information for collision detection.
         float getCenterX() const noexcept {
             return m_x + width * 0.5f;
         }
@@ -34,6 +34,13 @@ namespace Shooter {
             return m_y + height * 0.5f;
         }
 
+        float getCollisionWidth() const noexcept {
+            return width;
+        }
+
+        float getCollisionHeight() const noexcept {
+            return height;
+        }
 
     private:
 

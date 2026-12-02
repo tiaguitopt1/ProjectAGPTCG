@@ -61,6 +61,13 @@ namespace SDLGameEngine {
         std::size_t getSpriteCount() const noexcept;
 
 
+        // Return the destination rectangles of all sprites in insertion order.
+        // Invisible spacers are excluded. The rectangles stay in the same order
+        // while the layer scrolls and recycles its sprites.
+
+        std::vector<Rectangle> getSpriteDestinations() const;
+
+
     private:
 
         struct Sprite {

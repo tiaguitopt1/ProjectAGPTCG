@@ -8,6 +8,7 @@ add_library(SDLGameEngine STATIC
     include/SDLGameEngine/ResourceManager.h
     include/SDLGameEngine/ScrollingLayer.h
     include/SDLGameEngine/InputState.h
+    include/SDLGameEngine/PhysicsWorld.h
 
     # Private implementation
     src/EntryPoint.cpp
@@ -17,6 +18,7 @@ add_library(SDLGameEngine STATIC
     src/Resources/Texture.cpp
     src/Resources/ResourceManager.cpp
     src/Graphics/ScrollingLayer.cpp
+    src/Physics/PhysicsWorld.cpp
 
     # Input system
     src/Input/InputManager.h

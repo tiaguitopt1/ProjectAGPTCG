@@ -33,6 +33,15 @@ namespace Shooter {
             float windowHeight
         ) const noexcept;
 
+        // Centre position used by the Box2D sensor.
+        float getCenterX() const noexcept {
+            return m_x + width * 0.5f;
+        }
+
+        float getCenterY() const noexcept {
+            return m_y + height * 0.5f;
+        }
+
 
     private:
 
