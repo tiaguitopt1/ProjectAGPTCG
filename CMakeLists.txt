@@ -28,7 +28,6 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Keep targets grouped in IDE project trees.
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 # ---------------------------------------------------------------------------
@@ -57,7 +56,6 @@ if(ENGINE_ENABLE_ASAN)
 
     if(MSVC)
 
-        # /RTC is incompatible with AddressSanitizer.
         string(
             REGEX REPLACE
             "/RTC[^ ]*"
@@ -87,7 +85,43 @@ if(ENGINE_ENABLE_ASAN)
 endif()
 
 # ---------------------------------------------------------------------------
-# Dependencies (from vcpkg manifest mode)
+# MSVC AddressSanitizer runtime
+# ---------------------------------------------------------------------------
+
+# Copy the ASan runtime DLL beside each executable.
+function(copy_msvc_asan_runtime target)
+    if(MSVC AND ENGINE_ENABLE_ASAN)
+
+        get_filename_component(
+            MSVC_BIN_DIR
+            "${CMAKE_CXX_COMPILER}"
+            DIRECTORY
+        )
+
+        set(ASAN_RUNTIME_DLL
+            "${MSVC_BIN_DIR}/clang_rt.asan_dynamic-x86_64.dll"
+        )
+
+        if(NOT EXISTS "${ASAN_RUNTIME_DLL}")
+            message(FATAL_ERROR
+                "MSVC AddressSanitizer runtime not found: ${ASAN_RUNTIME_DLL}"
+            )
+        endif()
+
+        add_custom_command(TARGET ${target} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${ASAN_RUNTIME_DLL}"
+                "$<TARGET_FILE_DIR:${target}>"
+
+            COMMENT "Copying AddressSanitizer runtime for ${target}"
+            VERBATIM
+        )
+
+    endif()
+endfunction()
+
+# ---------------------------------------------------------------------------
+# Dependencies (vcpkg manifest mode)
 # ---------------------------------------------------------------------------
 
 find_package(SDL3 3.4 CONFIG REQUIRED)
@@ -96,13 +130,12 @@ find_package(glad CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
 
 # ---------------------------------------------------------------------------
-# Engine library
+# Project targets
 # ---------------------------------------------------------------------------
 
-add_subdirectory(engine)
+# Shared engine library.
+add_subdirectory(SDLGameEngine)
 
-# ---------------------------------------------------------------------------
-# Game applications
-# ---------------------------------------------------------------------------
-
-add_subdirectory(games)
+# Two independent games using the same engine.
+add_subdirectory(Shooter)
+add_subdirectory(Platformer)
