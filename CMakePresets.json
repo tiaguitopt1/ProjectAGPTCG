@@ -1,14 +1,27 @@
 {
   "version": 6,
-  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
   "configurePresets": [
     {
       "name": "default",
       "displayName": "Default",
       "binaryDir": "${sourceDir}/build",
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
       "cacheVariables": {
-        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
-        "VCPKG_TARGET_TRIPLET": "x64-windows"
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Release",
+      "inherits": "default",
+      "binaryDir": "${sourceDir}/build-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
       }
     },
     {
@@ -19,6 +32,13 @@
       "cacheVariables": {
         "ENGINE_ENABLE_ASAN": "ON"
       }
+    },
+    {
+      "name": "xcode",
+      "displayName": "Xcode",
+      "inherits": "default",
+      "generator": "Xcode",
+      "binaryDir": "${sourceDir}/build-xcode"
     }
   ],
   "buildPresets": [
@@ -29,7 +49,7 @@
     },
     {
       "name": "release",
-      "configurePreset": "default",
+      "configurePreset": "release",
       "configuration": "Release"
     },
     {
