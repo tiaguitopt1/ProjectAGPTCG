@@ -19,15 +19,12 @@ namespace Shooter {
             float targetY
         );
 
-        // Move towards the target position.
         void update(float deltaTime);
 
-        // Render the animated projectile.
         void render(
             SDLGameEngine::Renderer& renderer
         ) const;
 
-        // Check whether the projectile has left the window.
         bool isOffScreen(
             float windowWidth,
             float windowHeight
@@ -64,4 +61,4 @@ namespace Shooter {
         int m_currentFrame = 0;
     };
 
-} // namespace Shooter
+}

@@ -12,14 +12,14 @@ target_link_libraries(Platformer
 
 enable_warnings(Platformer)
 
-# Copy engine shaders to the executable output directory.
+# Copy the engine shaders to the executable directory.
 copy_engine_shaders(Platformer)
 
-# Copy Platformer assets if the directory exists.
 set(PLATFORMER_ASSETS_DIR
     "${CMAKE_CURRENT_SOURCE_DIR}/assets"
 )
 
+# Copy assets only if the folder exists.
 if(EXISTS "${PLATFORMER_ASSETS_DIR}")
     add_custom_command(TARGET Platformer POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory

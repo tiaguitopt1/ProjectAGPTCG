@@ -14,56 +14,37 @@ namespace SDLGameEngine {
 
     class ResourceManager {
     public:
-
         ResourceManager();
 
         ~ResourceManager();
 
-        // ResourceManager exclusively owns its textures and shaders.
-        // Copying or moving it would invalidate resources held by the engine.
-
+        // The manager owns the cached resources, so copying and moving are disabled.
         ResourceManager(const ResourceManager&) = delete;
         ResourceManager& operator=(const ResourceManager&) = delete;
 
         ResourceManager(ResourceManager&&) = delete;
         ResourceManager& operator=(ResourceManager&&) = delete;
 
-        // Load a texture or reuse an existing one.
-        // Returns nullptr if loading fails.
-
+        // Returns nullptr if the texture cannot be loaded.
         Texture* loadTexture(const std::string& assetName);
-
-        // Get an already loaded texture.
 
         Texture* getTexture(const std::string& assetName);
 
         const Texture* getTexture(const std::string& assetName) const;
 
-        // Check whether a texture is already loaded.
-
         bool hasTexture(const std::string& assetName) const;
-
-        // Return the number of loaded textures.
 
         std::size_t getTextureCount() const noexcept;
 
-        // Return the number of compiled vertex and fragment shaders.
-
         std::size_t getShaderCount() const noexcept;
-
-        // Return the number of linked shader programs.
 
         std::size_t getShaderProgramCount() const noexcept;
 
-        // Release all loaded resources.
-        // Must be called while the OpenGL context is alive.
-        // The Engine performs this during shutdown automatically.
-
+        // The OpenGL context must still be alive when resources are released.
+        // The Engine calls this automatically during shutdown.
         void clear() noexcept;
 
-
     private:
-
         friend class OpenGLRenderer;
 
         using ShaderMap = std::unordered_map<
@@ -71,8 +52,7 @@ namespace SDLGameEngine {
             std::unique_ptr<Shader>
         >;
 
-        // Renderer-only access: shader objects and linked programs remain
-        // implementation details of the engine, not part of the game API.
+        // Shader programs are only used internally by the renderer.
         ShaderProgram* loadShaderProgram(
             const std::string& vertexShaderName,
             const std::string& fragmentShaderName
@@ -84,27 +64,20 @@ namespace SDLGameEngine {
             ShaderMap& cache
         );
 
-        // Associates an asset name with its Texture.
-        // ResourceManager owns each Texture through unique_ptr.
-
         std::unordered_map<
             std::string,
             std::unique_ptr<Texture>
         > m_textures;
 
-        // Compiled shaders are cached separately by stage and filename.
-        // This allows different programs to reuse the same compiled file.
-
+        // Separate caches allow different programs to reuse compiled shaders.
         ShaderMap m_vertexShaders;
         ShaderMap m_fragmentShaders;
 
-        // Linked programs are cached by their vertex/fragment filename pair.
-
+        // Programs are cached by their vertex and fragment shader names.
         std::unordered_map<
             std::string,
             std::unique_ptr<ShaderProgram>
         > m_shaderPrograms;
-
     };
 
-} // namespace SDLGameEngine
+}

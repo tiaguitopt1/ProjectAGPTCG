@@ -62,7 +62,6 @@ namespace Shooter {
 
         float m_direction = 1.0f;
 
-        // Continuous 16-frame animation.
         SDLGameEngine::SpriteAnimation m_animation{
             0,
             totalFrames,
@@ -74,4 +73,4 @@ namespace Shooter {
         bool m_fireRequested = false;
     };
 
-} // namespace Shooter
+}

@@ -11,10 +11,6 @@
 
 namespace {
 
-    // ------------------------------------------------------------
-    // Movement settings
-    // ------------------------------------------------------------
-
     constexpr float wallSpeed = 80.0f;
 
     constexpr float shortGapSeconds = 2.0f;
@@ -30,16 +26,10 @@ namespace {
 
     constexpr int foregroundSpritesPerSide = 20;
 
-    // Initial Loner position.
     constexpr float lonerInitialY = 80.0f;
 
-    // Initial Rusher position.
     constexpr float rusherInitialY = -32.0f;
 
-
-    // ------------------------------------------------------------
-    // Helper
-    // ------------------------------------------------------------
 
     void requireSuccessfulOperation(
         bool success,
@@ -50,10 +40,6 @@ namespace {
         }
     }
 
-
-    // ------------------------------------------------------------
-    // Rusher spawn position
-    // ------------------------------------------------------------
 
     float getRandomRusherX(int windowWidth) {
 
@@ -82,6 +68,7 @@ namespace {
     }
 
 }
+
 
 namespace Shooter {
 
@@ -143,10 +130,6 @@ namespace Shooter {
             foregroundSpacing
         )
     {
-        // --------------------------------------------------------
-        // Create physics sensors for persistent actors
-        // --------------------------------------------------------
-
         m_playerPhysicsBody = m_physicsWorld.createBox(
             m_player.getCenterX(),
             m_player.getCenterY(),
@@ -160,10 +143,6 @@ namespace Shooter {
             64.0f,
             64.0f
         );
-
-        // --------------------------------------------------------
-        // Background
-        // --------------------------------------------------------
 
         m_backgroundSource = {
             0.0f,
@@ -179,10 +158,6 @@ namespace Shooter {
             static_cast<float>(windowHeight)
         };
 
-
-        // ========================================================
-        // SIDE WALLS - TEXTURE SELECTION
-        // ========================================================
 
         const Rectangle left1Source = {
             0.0f, 544.0f, 160.0f, 64.0f
@@ -205,20 +180,12 @@ namespace Shooter {
         };
 
 
-        // ========================================================
-        // WALL MOVEMENT SETTINGS
-        // ========================================================
-
         const float shortGapHeight =
             wallSpeed * shortGapSeconds;
 
         const float longGapHeight =
             wallSpeed * longGapSeconds;
 
-
-        // ========================================================
-        // LEFT WALL - MIXED FORMATION SEQUENCE
-        // ========================================================
 
         requireSuccessfulOperation(
             m_leftWallLayer.addSprite(
@@ -280,10 +247,6 @@ namespace Shooter {
             "Failed to add left wall long spacer."
         );
 
-
-        // ========================================================
-        // RIGHT WALL - MIXED FORMATION SEQUENCE
-        // ========================================================
 
         requireSuccessfulOperation(
             m_rightWallLayer.addSprite(
@@ -364,10 +327,6 @@ namespace Shooter {
         );
 
 
-        // ========================================================
-        // CENTRAL OBSTACLES - TEXTURE SELECTION
-        // ========================================================
-
         const Rectangle center1Source = {
             0.0f, 1472.0f, 64.0f, 64.0f
         };
@@ -380,10 +339,6 @@ namespace Shooter {
             256.0f, 1504.0f, 32.0f, 32.0f
         };
 
-
-        // ========================================================
-        // CENTRAL OBSTACLES - SIX SPRITES
-        // ========================================================
 
         const Rectangle center1Destination = {
             240.0f, -120.0f, 96.0f, 96.0f
@@ -470,10 +425,6 @@ namespace Shooter {
             << std::endl;
 
 
-        // ========================================================
-        // FOREGROUND - TEXTURE SELECTION
-        // ========================================================
-
         const Rectangle foregroundL1Source = {
             64.0f, 800.0f, 96.0f, 224.0f
         };
@@ -516,10 +467,6 @@ namespace Shooter {
         };
 
 
-        // ========================================================
-        // FOREGROUND SOURCE ARRAYS
-        // ========================================================
-
         const Rectangle leftForegroundSources[] = {
             foregroundL1Source,
             foregroundL5Source,
@@ -539,10 +486,6 @@ namespace Shooter {
         constexpr int leftSourceCount = 6;
         constexpr int rightSourceCount = 4;
 
-
-        // ========================================================
-        // BUILD LEFT FOREGROUND LAYER
-        // ========================================================
 
         float leftNextY = 0.0f;
 
@@ -579,10 +522,6 @@ namespace Shooter {
         }
 
 
-        // ========================================================
-        // BUILD RIGHT FOREGROUND LAYER
-        // ========================================================
-
         float rightNextY = 0.0f;
 
         for (int i = 0; i < foregroundSpritesPerSide; ++i) {
@@ -618,17 +557,8 @@ namespace Shooter {
         }
 
 
-        // ========================================================
-        // INITIALIZE RUSHER
-        // ========================================================
-
-        // Spawn the first Rusher immediately.
         spawnRusher();
 
-
-        // ========================================================
-        // DEBUG INFORMATION
-        // ========================================================
 
         std::cout << "Central obstacles: "
             << m_obstacleLayer.getSpriteCount()
@@ -655,19 +585,11 @@ namespace Shooter {
     }
 
 
-    // ============================================================
-    // UPDATE - WITHOUT INPUT
-    // ============================================================
-
     void ShooterLevel::update(float deltaTime) {
 
         if (deltaTime <= 0.0f) {
             return;
         }
-
-        // --------------------------------------------------------
-        // Update scenery
-        // --------------------------------------------------------
 
         m_leftWallLayer.update(deltaTime);
         m_rightWallLayer.update(deltaTime);
@@ -677,54 +599,28 @@ namespace Shooter {
         m_leftForegroundLayer.update(deltaTime);
         m_rightForegroundLayer.update(deltaTime);
 
-        // --------------------------------------------------------
-        // Update player projectiles
-        // --------------------------------------------------------
-
         updateProjectiles(deltaTime);
-
-        // --------------------------------------------------------
-        // Update Loner
-        // --------------------------------------------------------
 
         if (m_lonerAlive) {
             m_loner.update(deltaTime);
         }
 
-        // --------------------------------------------------------
-        // Update Rushers
-        // --------------------------------------------------------
-
         updateRushers(deltaTime);
 
-        // --------------------------------------------------------
-        // Update existing enemy projectiles
-        // --------------------------------------------------------
-
         updateEnemyProjectiles(deltaTime);
-
-        // --------------------------------------------------------
-        // Create enemy projectile when ready
-        // --------------------------------------------------------
 
         if (m_lonerAlive && m_loner.consumeFireRequest()) {
             fireEnemyProjectile();
         }
 
-        // --------------------------------------------------------
-        // Synchronize sensors and advance the fixed-step simulation
-        // --------------------------------------------------------
-
         updateExplosions(deltaTime);
+
+        // Update sensor positions before advancing the physics simulation.
         updatePhysicsBodies();
         m_physicsWorld.step(deltaTime);
         processCollisionEvents();
     }
 
-
-    // ============================================================
-    // UPDATE - WITH INPUT
-    // ============================================================
 
     void ShooterLevel::update(
         float deltaTime,
@@ -735,21 +631,15 @@ namespace Shooter {
             return;
         }
 
-        // Update player movement first.
         m_player.update(deltaTime, input);
 
-        // Update scenery, enemies and existing projectiles.
         update(deltaTime);
-
-        // --------------------------------------------------------
-        // Continuous player firing
-        // --------------------------------------------------------
 
         if (input.fire) {
 
             m_fireTimer -= deltaTime;
 
-            // Fire immediately and then repeat at fixed intervals.
+            // Fire immediately, then repeat at fixed intervals.
             while (m_fireTimer <= 0.0f) {
 
                 fireProjectile();
@@ -759,15 +649,10 @@ namespace Shooter {
         }
         else {
 
-            // The next press should fire immediately.
             m_fireTimer = 0.0f;
         }
     }
 
-
-    // ============================================================
-    // CREATE PLAYER PROJECTILE
-    // ============================================================
 
     void ShooterLevel::fireProjectile() {
 
@@ -800,10 +685,6 @@ namespace Shooter {
     }
 
 
-    // ============================================================
-    // UPDATE PLAYER PROJECTILES
-    // ============================================================
-
     void ShooterLevel::updateProjectiles(float deltaTime) {
 
         for (auto iterator = m_projectiles.begin();
@@ -831,15 +712,9 @@ namespace Shooter {
     }
 
 
-    // ============================================================
-    // CREATE ENEMY PROJECTILE
-    // ============================================================
-
     void ShooterLevel::fireEnemyProjectile() {
 
-        // The projectile starts at the centre of the Loner
-        // and targets the player's current centre position.
-
+        // Aim at the player's current position when the projectile is fired.
         auto projectile = std::make_unique<EnemyProjectile>(
             m_enemyProjectileTexture,
             m_loner.getCenterX(),
@@ -864,10 +739,6 @@ namespace Shooter {
         m_enemyProjectiles.push_back(std::move(projectile));
     }
 
-
-    // ============================================================
-    // UPDATE ENEMY PROJECTILES
-    // ============================================================
 
     void ShooterLevel::updateEnemyProjectiles(float deltaTime) {
 
@@ -897,10 +768,6 @@ namespace Shooter {
     }
 
 
-    // ============================================================
-    // CREATE RUSHER
-    // ============================================================
-
     void ShooterLevel::spawnRusher() {
 
         const float spawnX = getRandomRusherX(m_windowWidth);
@@ -928,19 +795,13 @@ namespace Shooter {
     }
 
 
-    // ============================================================
-    // UPDATE RUSHERS
-    // ============================================================
-
     void ShooterLevel::updateRushers(float deltaTime) {
 
-        // Update all active Rushers.
         for (auto iterator = m_rushers.begin();
             iterator != m_rushers.end();) {
 
             (*iterator)->update(deltaTime);
 
-            // Remove Rushers that have completely left the screen.
             if ((*iterator)->isOffScreen(
                 static_cast<float>(m_windowHeight))) {
 
@@ -959,7 +820,6 @@ namespace Shooter {
             }
         }
 
-        // Spawn new Rushers at fixed intervals.
         m_rusherSpawnTimer += deltaTime;
 
         while (m_rusherSpawnTimer >= rusherSpawnInterval) {
@@ -971,13 +831,8 @@ namespace Shooter {
     }
 
 
-    // ============================================================
-    // UPDATE PHYSICS BODY POSITIONS
-    // ============================================================
-
     void ShooterLevel::updatePhysicsBodies() {
 
-        // Persistent actors.
         m_physicsWorld.setPosition(
             m_playerPhysicsBody,
             m_player.getCenterX(),
@@ -992,7 +847,6 @@ namespace Shooter {
             );
         }
 
-        // Player projectiles.
         for (const auto& projectile : m_projectiles) {
 
             const auto bodyIterator =
@@ -1007,7 +861,6 @@ namespace Shooter {
             }
         }
 
-        // Enemy projectiles.
         for (const auto& projectile : m_enemyProjectiles) {
 
             const auto bodyIterator =
@@ -1022,7 +875,6 @@ namespace Shooter {
             }
         }
 
-        // Rushers.
         for (const auto& rusher : m_rushers) {
 
             const auto bodyIterator =
@@ -1040,11 +892,6 @@ namespace Shooter {
     }
 
 
-
-    // ============================================================
-    // BOX2D COLLISION EVENTS
-    // ============================================================
-
     void ShooterLevel::processCollisionEvents() {
 
         const auto collisionEvents =
@@ -1057,7 +904,7 @@ namespace Shooter {
                 return first.value == second.value;
             };
 
-        // Find a game object by its Box2D body identifier.
+        // Find game objects using their Box2D body identifiers.
         const auto findPlayerProjectile = [this](
             SDLGameEngine::PhysicsBodyId body
             ) -> const Projectile* {
@@ -1099,10 +946,7 @@ namespace Shooter {
 
         for (const auto& collision : collisionEvents) {
 
-            // ----------------------------------------------------
-            // Player missile hits the Loner or a Rusher.
-            // ----------------------------------------------------
-
+            // Check whether a player projectile hit the Loner or a Rusher.
             const Projectile* playerProjectile =
                 findPlayerProjectile(collision.bodyA);
 
@@ -1143,10 +987,7 @@ namespace Shooter {
                 }
             }
 
-            // ----------------------------------------------------
-            // Enemy projectile hits the player's spaceship.
-            // ----------------------------------------------------
-
+            // Check whether an enemy projectile hit the player's ship.
             const EnemyProjectile* enemyProjectile =
                 findEnemyProjectile(collision.bodyA);
 
@@ -1160,7 +1001,6 @@ namespace Shooter {
             if (enemyProjectile != nullptr &&
                 sameBody(otherBody, m_playerPhysicsBody)) {
 
-                // The projectile explodes at the point where it hits the ship.
                 addExplosion(
                     enemyProjectile->getCenterX(),
                     enemyProjectile->getCenterY()
@@ -1170,11 +1010,7 @@ namespace Shooter {
                 continue;
             }
 
-            // ----------------------------------------------------
-            // Direct contact between the player's ship and an enemy.
-            // The enemy is removed and an explosion is shown at impact.
-            // ----------------------------------------------------
-
+            // Check for direct contact between the player's ship and an enemy.
             const bool playerIsA =
                 sameBody(collision.bodyA, m_playerPhysicsBody);
 
@@ -1214,10 +1050,6 @@ namespace Shooter {
         }
     }
 
-
-    // ============================================================
-    // REMOVE OBJECTS AND THEIR BOX2D BODIES
-    // ============================================================
 
     void ShooterLevel::destroyPlayerProjectile(
         const Projectile* projectile
@@ -1305,10 +1137,6 @@ namespace Shooter {
     }
 
 
-    // ============================================================
-    // EXPLOSION EFFECTS
-    // ============================================================
-
     void ShooterLevel::addExplosion(
         float centerX,
         float centerY
@@ -1380,56 +1208,43 @@ namespace Shooter {
     }
 
 
-
-    // ============================================================
-    // RENDER
-    // ============================================================
-
     void ShooterLevel::render(Renderer& renderer) {
 
-        // 1. Draw galaxy background.
+        // Draw the background first.
         renderer.drawTexture(
             m_background,
             m_backgroundSource,
             m_backgroundDestination
         );
 
-        // 2. Draw side walls.
         m_leftWallLayer.render(renderer);
         m_rightWallLayer.render(renderer);
 
-        // 3. Draw central obstacles.
         m_obstacleLayer.render(renderer);
 
-        // 4. Draw foreground scenery.
         m_leftForegroundLayer.render(renderer);
         m_rightForegroundLayer.render(renderer);
 
-        // 5. Draw Loner.
         if (m_lonerAlive) {
             m_loner.render(renderer);
         }
 
-        // 6. Draw Rushers.
         for (const auto& rusher : m_rushers) {
             rusher->render(renderer);
         }
 
-        // 7. Draw player projectiles.
         for (const auto& projectile : m_projectiles) {
             projectile->render(renderer);
         }
 
-        // 8. Draw enemy projectiles.
         for (const auto& projectile : m_enemyProjectiles) {
             projectile->render(renderer);
         }
 
-        // 9. Draw player ship.
         m_player.render(renderer);
 
-        // 10. Draw active explosions over the other sprites.
+        // Draw explosions last so they appear over the other sprites.
         renderExplosions(renderer);
     }
 
-} // namespace Shooter
+}

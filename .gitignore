@@ -1,16 +1,15 @@
-
-# CMake generated files
+# CMake files
 CMakeCache.txt
 CMakeFiles/
 cmake_install.cmake
 Makefile
 
-# Build directories
+# Build output
 /build/
 /build-*/
 /out/
 
-# vcpkg generated files
+# vcpkg files
 /vcpkg_installed/
 /downloads/
 /buildtrees/
@@ -33,15 +32,15 @@ Makefile
 xcuserdata/
 DerivedData/
 
-# IDE
+# IDE settings
 .vscode/
 .idea/
 *.swp
 *.swo
 
-# User presets
+# Local CMake presets
 CMakeUserPresets.json
 
-# OS
+# Operating system files
 .DS_Store
 Thumbs.db

@@ -98,7 +98,7 @@ namespace SDLGameEngine {
             return true;
         }
 
-    } // namespace
+    }
 
 
     Shader::~Shader()
@@ -193,7 +193,7 @@ namespace SDLGameEngine {
             return false;
         }
 
-        // The linked program no longer needs the shader stages attached.
+        // The linked program keeps its executable after the shader stages are detached.
         // ResourceManager keeps the compiled stages cached for other programs.
         glDetachShader(program, static_cast<GLuint>(vertexShader.m_id));
         glDetachShader(program, static_cast<GLuint>(fragmentShader.m_id));
@@ -203,4 +203,4 @@ namespace SDLGameEngine {
         return true;
     }
 
-} // namespace SDLGameEngine
+}

@@ -28,9 +28,8 @@ namespace SDLGameEngine {
         {
             const std::filesystem::path relativePath(normalizedName);
 
-            // Shader resources are always resolved below the executable's
-            // shaders directory. Absolute paths and parent traversal are
-            // rejected so callers cannot accidentally escape that directory.
+            // Shader files must stay inside the executable's shaders folder.
+            // Absolute paths and parent directory traversal are not allowed.
             if (relativePath.empty() ||
                 relativePath.is_absolute() ||
                 *relativePath.begin() == "..") {
@@ -79,12 +78,8 @@ namespace SDLGameEngine {
             return buffer.str();
         }
 
-    } // namespace
+    }
 
-
-    // ------------------------------------------------------------
-    // Constructor / Destructor
-    // ------------------------------------------------------------
 
     ResourceManager::ResourceManager() = default;
 
@@ -95,18 +90,12 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // Load texture
-    // ------------------------------------------------------------
-
     Texture* ResourceManager::loadTexture(const std::string& assetName)
     {
         if (assetName.empty()) {
             SDL_Log("ResourceManager: asset name cannot be empty.");
             return nullptr;
         }
-
-        // Check whether the texture is already loaded.
 
         const auto existing = m_textures.find(assetName);
 
@@ -118,9 +107,6 @@ namespace SDLGameEngine {
             return existing->second.get();
         }
 
-        // Get executable directory.
-        // SDL3 manages this pointer internally. Do NOT call SDL_free().
-
         const char* basePath = SDL_GetBasePath();
 
         if (basePath == nullptr) {
@@ -131,12 +117,9 @@ namespace SDLGameEngine {
             return nullptr;
         }
 
-        // Construct full asset path.
-
+        // SDL manages this pointer, so it must not be freed by the caller.
         const std::string fullPath =
             std::string(basePath) + "assets/" + assetName;
-
-        // Create and load the texture.
 
         auto texture = std::make_unique<Texture>();
 
@@ -147,8 +130,6 @@ namespace SDLGameEngine {
             );
             return nullptr;
         }
-
-        // Transfer ownership to the ResourceManager.
 
         Texture* loadedTexture = texture.get();
         m_textures.emplace(assetName, std::move(texture));
@@ -161,10 +142,6 @@ namespace SDLGameEngine {
         return loadedTexture;
     }
 
-
-    // ------------------------------------------------------------
-    // Get an already loaded texture
-    // ------------------------------------------------------------
 
     Texture* ResourceManager::getTexture(const std::string& assetName)
     {
@@ -192,19 +169,11 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // Check if texture exists
-    // ------------------------------------------------------------
-
     bool ResourceManager::hasTexture(const std::string& assetName) const
     {
         return m_textures.find(assetName) != m_textures.end();
     }
 
-
-    // ------------------------------------------------------------
-    // Get resource counts
-    // ------------------------------------------------------------
 
     std::size_t ResourceManager::getTextureCount() const noexcept
     {
@@ -223,10 +192,6 @@ namespace SDLGameEngine {
         return m_shaderPrograms.size();
     }
 
-
-    // ------------------------------------------------------------
-    // Load / reuse a compiled shader stage
-    // ------------------------------------------------------------
 
     Shader* ResourceManager::loadShader(
         const std::string& shaderName,
@@ -250,7 +215,6 @@ namespace SDLGameEngine {
             return existing->second.get();
         }
 
-        // Read a shader file only when it is first requested.
         const std::string source = readShaderSource(normalizedName);
 
         if (source.empty()) {
@@ -273,10 +237,6 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // Load / reuse a linked shader program
-    // ------------------------------------------------------------
-
     ShaderProgram* ResourceManager::loadShaderProgram(
         const std::string& vertexShaderName,
         const std::string& fragmentShaderName
@@ -290,8 +250,7 @@ namespace SDLGameEngine {
         const std::string vertexKey = normalizeShaderName(vertexShaderName);
         const std::string fragmentKey = normalizeShaderName(fragmentShaderName);
 
-        // Newline is an unambiguous separator because it cannot occur in a
-        // normal filesystem filename. Both names are normalized first.
+        // The newline separates the two normalized filenames in the cache key.
         const std::string programKey = vertexKey + '\n' + fragmentKey;
         const auto existing = m_shaderPrograms.find(programKey);
 
@@ -337,18 +296,14 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // Clear all cached resources
-    // ------------------------------------------------------------
-
     void ResourceManager::clear() noexcept
     {
-        // Programs are deleted before their compiled shader stages.
-        // All of these OpenGL resources must be released before the context.
+        // Delete programs before their shaders, and release everything
+        // while the OpenGL context is still alive.
         m_shaderPrograms.clear();
         m_vertexShaders.clear();
         m_fragmentShaders.clear();
         m_textures.clear();
     }
 
-} // namespace SDLGameEngine
+}

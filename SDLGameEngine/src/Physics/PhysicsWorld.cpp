@@ -1,4 +1,3 @@
-
 #include "SDLGameEngine/PhysicsWorld.h"
 
 #include <box2d/box2d.h>
@@ -15,10 +14,10 @@ namespace SDLGameEngine {
 
     namespace {
 
-        // Convert screen pixels into Box2D metres.
+        // Box2D uses metres, while the game uses pixels.
         constexpr float pixelsPerMeter = 100.0f;
 
-        // Physics simulation settings.
+        // The physics simulation always runs at 60 updates per second.
         constexpr float fixedTimeStep = 1.0f / 60.0f;
         constexpr int subStepCount = 4;
 
@@ -29,16 +28,8 @@ namespace SDLGameEngine {
     }
 
 
-    // ============================================================
-    // INTERNAL IMPLEMENTATION
-    // ============================================================
-
     class PhysicsWorld::Impl {
     public:
-
-        // --------------------------------------------------------
-        // Individual Box2D body RAII
-        // --------------------------------------------------------
 
         struct BodyRecord {
 
@@ -55,10 +46,6 @@ namespace SDLGameEngine {
             )
                 : id(bodyIdentifier)
             {
-                // ------------------------------------------------
-                // Create Box2D body
-                // ------------------------------------------------
-
                 b2BodyDef bodyDefinition =
                     b2DefaultBodyDef();
 
@@ -84,23 +71,18 @@ namespace SDLGameEngine {
                     );
                 }
 
-                // ------------------------------------------------
-                // Create sensor shape
-                // ------------------------------------------------
-
                 b2ShapeDef shapeDefinition =
                     b2DefaultShapeDef();
 
                 shapeDefinition.isSensor = true;
 
-                // Sensor events must be enabled for both
-                // shapes involved in an overlap.
+                // Both shapes need sensor events to detect an overlap.
                 shapeDefinition.enableSensorEvents = true;
 
-                // Store a pointer to this stable BodyRecord.
+                // Box2D uses this pointer to identify the body during collisions.
                 shapeDefinition.userData = this;
 
-                // Box2D uses half-width and half-height.
+                // Box2D uses half-width and half-height for rectangular shapes.
                 const b2Polygon box = b2MakeBox(
                     toMeters(width * 0.5f),
                     toMeters(height * 0.5f)
@@ -115,8 +97,7 @@ namespace SDLGameEngine {
 
                 if (!b2Shape_IsValid(shapeId)) {
 
-                    // A failed shape creation must not leave
-                    // the successfully created body allocated.
+                    // Remove the body if its sensor shape could not be created.
                     b2DestroyBody(bodyId);
 
                     bodyId = {};
@@ -128,10 +109,7 @@ namespace SDLGameEngine {
             }
 
 
-            // Destroy the body and its associated shapes.
-            // Box2D automatically destroys all shapes attached
-            // to a body when b2DestroyBody is called.
-
+            // Destroying a body also destroys all shapes attached to it.
             ~BodyRecord() noexcept {
 
                 if (b2Body_IsValid(bodyId)) {
@@ -143,9 +121,7 @@ namespace SDLGameEngine {
             }
 
 
-            // A BodyRecord must remain at a stable memory address
-            // because Box2D stores its address in shape userData.
-
+            // Box2D stores this object's address in userData, so it must not move.
             BodyRecord(const BodyRecord&) = delete;
             BodyRecord& operator=(const BodyRecord&) = delete;
 
@@ -154,17 +130,12 @@ namespace SDLGameEngine {
         };
 
 
-        // --------------------------------------------------------
-        // Create Box2D world
-        // --------------------------------------------------------
-
         Impl() {
 
             b2WorldDef worldDefinition =
                 b2DefaultWorldDef();
 
-            // This game uses manually controlled movement.
-            // No gravity is required.
+            // The game uses manually controlled movement, so it needs no gravity.
             worldDefinition.gravity = { 0.0f, 0.0f };
 
             worldDefinition.enableSleep = false;
@@ -182,23 +153,13 @@ namespace SDLGameEngine {
         }
 
 
-        // --------------------------------------------------------
-        // Destroy Box2D world
-        // --------------------------------------------------------
-
         ~Impl() {
 
-            // First destroy all BodyRecords.
-            // Each BodyRecord destroys its own Box2D body
-            // and the shapes attached to that body.
-
+            // Destroy owned bodies before destroying the Box2D world.
             m_bodies.clear();
 
-            // Collision events contain identifiers only,
-            // not pointers to BodyRecords.
             m_collisionEvents.clear();
 
-            // The world is destroyed after all owned bodies.
             if (b2World_IsValid(m_worldId)) {
 
                 b2DestroyWorld(m_worldId);
@@ -207,10 +168,6 @@ namespace SDLGameEngine {
             }
         }
 
-
-        // --------------------------------------------------------
-        // CREATE BOX
-        // --------------------------------------------------------
 
         PhysicsBodyId createBox(
             float centerX,
@@ -237,7 +194,6 @@ namespace SDLGameEngine {
                 m_nextBodyId++
             };
 
-            // BodyRecord creates and owns its Box2D body.
             auto record = std::make_unique<BodyRecord>(
                 m_worldId,
                 newId,
@@ -247,10 +203,7 @@ namespace SDLGameEngine {
                 height
             );
 
-            // Transfer ownership to the PhysicsWorld map.
-            // The BodyRecord address remains stable because
-            // the object itself is allocated on the heap.
-
+            // unique_ptr keeps the BodyRecord at a stable address in the map.
             const auto result = m_bodies.emplace(
                 newId.value,
                 std::move(record)
@@ -266,10 +219,6 @@ namespace SDLGameEngine {
             return newId;
         }
 
-
-        // --------------------------------------------------------
-        // UPDATE BODY POSITION
-        // --------------------------------------------------------
 
         void setPosition(
             PhysicsBodyId body,
@@ -298,10 +247,6 @@ namespace SDLGameEngine {
         }
 
 
-        // --------------------------------------------------------
-        // DESTROY BODY
-        // --------------------------------------------------------
-
         void destroyBody(PhysicsBodyId body) {
 
             if (!body) {
@@ -315,17 +260,10 @@ namespace SDLGameEngine {
                 return;
             }
 
-            // Erasing the unique_ptr destroys its BodyRecord.
-            // BodyRecord::~BodyRecord() automatically calls
-            // b2DestroyBody() and releases its associated shapes.
-
+            // Erasing the unique_ptr calls BodyRecord's destructor.
             m_bodies.erase(iterator);
         }
 
-
-        // --------------------------------------------------------
-        // FIXED STEP UPDATE
-        // --------------------------------------------------------
 
         void step(float deltaTime) {
 
@@ -335,9 +273,7 @@ namespace SDLGameEngine {
 
             m_accumulator += deltaTime;
 
-            // The simulation always advances in fixed intervals,
-            // regardless of the rendering frame rate.
-
+            // Fixed updates keep physics independent of the rendering frame rate.
             while (m_accumulator >= fixedTimeStep) {
 
                 b2World_Step(
@@ -352,10 +288,6 @@ namespace SDLGameEngine {
             }
         }
 
-
-        // --------------------------------------------------------
-        // COLLECT SENSOR EVENTS
-        // --------------------------------------------------------
 
         void collectSensorEvents() {
 
@@ -373,10 +305,7 @@ namespace SDLGameEngine {
                     continue;
                 }
 
-                // Retrieve our body records from Box2D.
-                // These pointers remain valid while their
-                // corresponding bodies exist.
-
+                // Retrieve the BodyRecords stored in the shapes' userData.
                 const auto* bodyA =
                     static_cast<const BodyRecord*>(
                         b2Shape_GetUserData(
@@ -399,8 +328,7 @@ namespace SDLGameEngine {
                     continue;
                 }
 
-                // Keep the identifiers in a consistent order.
-
+                // Keep collision pairs in a consistent order.
                 PhysicsCollision collision;
 
                 if (bodyA->id.value < bodyB->id.value) {
@@ -418,10 +346,7 @@ namespace SDLGameEngine {
                     };
                 }
 
-                // Both shapes are sensors, so Box2D may report
-                // the same overlap from both sensor directions.
-                // Avoid storing duplicate collision pairs.
-
+                // Both shapes are sensors, so the same overlap can be reported twice.
                 const auto existing = std::find_if(
                     m_collisionEvents.begin(),
                     m_collisionEvents.end(),
@@ -441,10 +366,6 @@ namespace SDLGameEngine {
         }
 
 
-        // --------------------------------------------------------
-        // CONSUME COLLISION EVENTS
-        // --------------------------------------------------------
-
         std::vector<PhysicsCollision> consumeCollisionEvents() {
 
             std::vector<PhysicsCollision> events;
@@ -457,15 +378,11 @@ namespace SDLGameEngine {
 
     private:
 
-        // PhysicsWorld owns the Box2D world.
         b2WorldId m_worldId{};
 
         float m_accumulator = 0.0f;
 
         std::uint64_t m_nextBodyId = 1;
-
-        // Each unique_ptr owns one BodyRecord.
-        // Each BodyRecord owns its Box2D body.
 
         std::unordered_map<
             std::uint64_t,
@@ -475,10 +392,6 @@ namespace SDLGameEngine {
         std::vector<PhysicsCollision> m_collisionEvents;
     };
 
-
-    // ============================================================
-    // PUBLIC PHYSICS WORLD
-    // ============================================================
 
     PhysicsWorld::PhysicsWorld()
         : m_impl(std::make_unique<Impl>())
@@ -537,4 +450,4 @@ namespace SDLGameEngine {
         return m_impl->consumeCollisionEvents();
     }
 
-} // namespace SDLGameEngine
+}

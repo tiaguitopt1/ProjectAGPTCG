@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "SDLGameEngine/Renderer.h"
@@ -13,10 +12,8 @@ namespace SDLGameEngine {
     class ScrollingLayer {
     public:
 
-        // viewportHeight: height of the game window in pixels.
-        // speed: movement speed in pixels per second.
-        // spacing: default distance between recycled elements.
-
+        // All measurements are in pixels.
+        // Speed is measured in pixels per second.
         ScrollingLayer(
             float viewportHeight,
             float speed,
@@ -24,10 +21,7 @@ namespace SDLGameEngine {
         );
 
 
-        // Add a sprite to this scrolling layer.
-        // Texture ownership remains with the ResourceManager.
-        // Returns false if the sprite parameters are invalid.
-
+        // ResourceManager keeps ownership of the texture.
         bool addSprite(
             const Texture& texture,
             const Rectangle& source,
@@ -35,36 +29,26 @@ namespace SDLGameEngine {
         );
 
 
-        // Add an invisible vertical section to the scrolling layer.
-        // Useful for creating empty spaces between scenery formations.
-        // The section moves and recycles just like a normal element.
-
+        // Spacers create empty sections between scenery elements.
+        // They scroll and recycle like normal sprites.
         bool addSpacer(
             float y,
             float height
         );
 
 
-        // Update every element using Delta Time.
-        // Sprites and spacers are repositioned after leaving the viewport.
-
+        // Repositions sprites and spacers when they leave the viewport.
         void update(float deltaTime);
 
-
-        // Draw every visible sprite in this layer.
 
         void render(Renderer& renderer) const;
 
 
-        // Return the number of actual sprites, excluding spacers.
-
+        // Does not include invisible spacers.
         std::size_t getSpriteCount() const noexcept;
 
 
-        // Return the destination rectangles of all sprites in insertion order.
-        // Invisible spacers are excluded. The rectangles stay in the same order
-        // while the layer scrolls and recycles its sprites.
-
+        // Returns sprite destinations in insertion order, excluding spacers.
         std::vector<Rectangle> getSpriteDestinations() const;
 
 
@@ -87,4 +71,4 @@ namespace SDLGameEngine {
         float m_spacing = 80.0f;
     };
 
-} // namespace SDLGameEngine
+}

@@ -13,9 +13,6 @@
 
 namespace SDLGameEngine {
 
-    // Constructor / Destructor
-    // ------------------------------------------------------------
-
     OpenGLRenderer::OpenGLRenderer(ResourceManager& resourceManager)
         : m_resourceManager(resourceManager)
     {
@@ -24,15 +21,10 @@ namespace SDLGameEngine {
 
     OpenGLRenderer::~OpenGLRenderer()
     {
-        // OpenGL resources must be destroyed while the context
-        // is still alive.
+        // OpenGL resources must be released while the context is still alive.
         destroyResources();
     }
 
-
-    // ------------------------------------------------------------
-    // Renderer initialization
-    // ------------------------------------------------------------
 
     bool OpenGLRenderer::initialize(int width, int height)
     {
@@ -42,10 +34,8 @@ namespace SDLGameEngine {
             return false;
         }
 
-        // SDL reports logical window dimensions separately from the
-        // drawable pixel dimensions. Engine sets the OpenGL viewport
-        // using the drawable size; this projection keeps the game's
-        // existing pixel-coordinate system (e.g. 800 x 600).
+        // Use logical window dimensions for the game's pixel coordinates.
+        // The Engine handles the OpenGL viewport using the drawable size.
         m_projection = glm::ortho(
             0.0f,
             static_cast<float>(width),
@@ -60,8 +50,7 @@ namespace SDLGameEngine {
             return false;
         }
 
-        // Send the projection matrix once. The model matrix changes
-        // for every draw call.
+        // The projection stays the same, while the model matrix changes for each draw call.
         glUseProgram(m_program);
 
         glUniformMatrix4fv(
@@ -75,7 +64,6 @@ namespace SDLGameEngine {
 
         glUseProgram(0);
 
-        // Enable transparency blending.
         glEnable(GL_BLEND);
 
         glBlendFunc(
@@ -87,14 +75,9 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // Shader initialization
-    // ------------------------------------------------------------
-
     bool OpenGLRenderer::initializeShaders()
     {
-        // ResourceManager reads and compiles each shader file once, then
-        // reuses the linked program whenever the same pair is requested.
+        // ResourceManager compiles and caches shaders and linked programs.
         m_shaderProgram = m_resourceManager.loadShaderProgram(
             "basic.vert",
             "basic.frag"
@@ -106,12 +89,8 @@ namespace SDLGameEngine {
             return false;
         }
 
-        // The program handle is borrowed. ResourceManager owns its lifetime.
+        // ResourceManager owns the program. The renderer only borrows its handle.
         m_program = static_cast<GLuint>(m_shaderProgram->m_id);
-
-        // --------------------------------------------------------
-        // Get uniform locations
-        // --------------------------------------------------------
 
         m_colorUniform = glGetUniformLocation(m_program, "u_color");
         m_textureUniform = glGetUniformLocation(m_program, "u_texture");
@@ -130,10 +109,6 @@ namespace SDLGameEngine {
             return false;
         }
 
-        // --------------------------------------------------------
-        // Create VAO and VBO
-        // --------------------------------------------------------
-
         glGenVertexArrays(1, &m_vao);
         glGenBuffers(1, &m_vbo);
 
@@ -147,9 +122,8 @@ namespace SDLGameEngine {
         glBindVertexArray(m_vao);
         glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
 
-        // Six vertices form a centered unit quad. Destination position
-        // and size are supplied through the model matrix. UV coordinates
-        // are updated for each selected sprite-sheet frame.
+        // A centered unit quad is transformed for each sprite.
+        // UV coordinates are updated to select the required sprite-sheet region.
         const float initialVertices[24] =
         {
             -0.5f, -0.5f, 0.0f, 0.0f,
@@ -168,7 +142,6 @@ namespace SDLGameEngine {
             GL_DYNAMIC_DRAW
         );
 
-        // Attribute 0: local-space position (x, y).
         glEnableVertexAttribArray(0);
 
         glVertexAttribPointer(
@@ -180,7 +153,6 @@ namespace SDLGameEngine {
             nullptr
         );
 
-        // Attribute 1: texture coordinates (u, v).
         glEnableVertexAttribArray(1);
 
         glVertexAttribPointer(
@@ -200,10 +172,6 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // OpenGL resource cleanup
-    // ------------------------------------------------------------
-
     void OpenGLRenderer::destroyResources()
     {
         if (m_vbo != 0)
@@ -218,8 +186,7 @@ namespace SDLGameEngine {
             m_vao = 0;
         }
 
-        // The shader program is owned by ResourceManager. The renderer
-        // only borrows its handle and must never delete it directly.
+        // The shader program belongs to ResourceManager, so the renderer must not delete it.
         m_shaderProgram = nullptr;
         m_program = 0;
 
@@ -230,10 +197,6 @@ namespace SDLGameEngine {
         m_modelUniform = -1;
     }
 
-
-    // ------------------------------------------------------------
-    // Clear screen
-    // ------------------------------------------------------------
 
     void OpenGLRenderer::clear(const Color& color)
     {
@@ -248,10 +211,6 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // Update quad geometry and selected texture coordinates
-    // ------------------------------------------------------------
-
     bool OpenGLRenderer::updateGeometry(
         float u0,
         float v0,
@@ -264,16 +223,13 @@ namespace SDLGameEngine {
             return false;
         }
 
-        // The quad is centered at its local origin. Translation, rotation
-        // and scaling are performed by u_model in the vertex shader.
+        // The quad is centered at its local origin. The model matrix handles its position, rotation and size.
         const float vertices[24] =
         {
-            // Triangle 1
             -0.5f, -0.5f, u0, v0,
              0.5f, -0.5f, u1, v0,
             -0.5f,  0.5f, u0, v1,
 
-            // Triangle 2
             -0.5f,  0.5f, u0, v1,
              0.5f, -0.5f, u1, v0,
              0.5f,  0.5f, u1, v1
@@ -294,10 +250,6 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // Build and upload the model matrix
-    // ------------------------------------------------------------
-
     void OpenGLRenderer::setModelMatrix(
         const Rectangle& destination,
         float rotationRadians
@@ -308,9 +260,7 @@ namespace SDLGameEngine {
 
         glm::mat4 model(1.0f);
 
-        // Matrix order: T * R * S.
-        // The unit quad is first scaled, then rotated around its center,
-        // and finally translated to its destination position.
+        // Apply scale, then rotation, then translation.
         model = glm::translate(
             model,
             glm::vec3(centerX, centerY, 0.0f)
@@ -336,10 +286,6 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // Draw solid rectangle
-    // ------------------------------------------------------------
-
     void OpenGLRenderer::drawRectangle(
         const Rectangle& rectangle,
         const Color& color,
@@ -355,7 +301,6 @@ namespace SDLGameEngine {
             return;
         }
 
-        // UV values are ignored when u_useTexture is false.
         if (!updateGeometry(0.0f, 0.0f, 1.0f, 1.0f))
         {
             return;
@@ -388,10 +333,6 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // Draw selected texture region
-    // ------------------------------------------------------------
-
     void OpenGLRenderer::drawTexture(
         const Texture& texture,
         const Rectangle& source,
@@ -408,10 +349,6 @@ namespace SDLGameEngine {
             return;
         }
 
-        // --------------------------------------------------------
-        // Validate texture
-        // --------------------------------------------------------
-
         if (!texture.isValid())
         {
             SDL_Log("Cannot draw an invalid texture.");
@@ -427,10 +364,6 @@ namespace SDLGameEngine {
             return;
         }
 
-        // --------------------------------------------------------
-        // Validate source rectangle
-        // --------------------------------------------------------
-
         if (source.x < 0.0f ||
             source.y < 0.0f ||
             source.width < 1.0f ||
@@ -444,12 +377,8 @@ namespace SDLGameEngine {
             return;
         }
 
-        // --------------------------------------------------------
-        // Convert source pixel coordinates to normalized UVs.
-        // Source coordinates use a top-left origin. Half-texel correction
-        // avoids sampling neighboring sprites with GL_LINEAR filtering.
-        // --------------------------------------------------------
-
+        // Convert source pixel coordinates into normalized UV coordinates.
+        // The half-texel offset avoids sampling neighbouring sprites with GL_LINEAR filtering.
         const float u0 =
             (source.x + 0.5f) /
             static_cast<float>(textureWidth);
@@ -471,17 +400,12 @@ namespace SDLGameEngine {
             return;
         }
 
-        // --------------------------------------------------------
-        // Configure shader and this sprite's model matrix
-        // --------------------------------------------------------
-
         glUseProgram(m_program);
 
         setModelMatrix(destination, rotationRadians);
 
         glUniform1i(m_useTextureUniform, GL_TRUE);
 
-        // White tint preserves original texture colors.
         glUniform4f(
             m_colorUniform,
             1.0f,
@@ -489,10 +413,6 @@ namespace SDLGameEngine {
             1.0f,
             1.0f
         );
-
-        // --------------------------------------------------------
-        // Bind texture
-        // --------------------------------------------------------
 
         GLint previousActiveTexture = GL_TEXTURE0;
 
@@ -515,10 +435,6 @@ namespace SDLGameEngine {
             static_cast<GLuint>(texture.m_id)
         );
 
-        // --------------------------------------------------------
-        // Draw textured rectangle
-        // --------------------------------------------------------
-
         glBindVertexArray(m_vao);
 
         glDrawArrays(
@@ -526,10 +442,6 @@ namespace SDLGameEngine {
             0,
             6
         );
-
-        // --------------------------------------------------------
-        // Restore OpenGL bindings
-        // --------------------------------------------------------
 
         glBindVertexArray(0);
 
@@ -545,4 +457,4 @@ namespace SDLGameEngine {
         glUseProgram(0);
     }
 
-} // namespace SDLGameEngine
+}

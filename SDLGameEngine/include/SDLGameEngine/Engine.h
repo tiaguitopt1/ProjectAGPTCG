@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include <memory>
@@ -19,18 +18,15 @@ namespace SDLGameEngine {
         float bgColor[4] = { 0.2f, 0.3f, 0.3f, 1.0f };
     };
 
-    // Updates the game's state.
     // deltaTime is measured in seconds.
     using UpdateCallback = std::function<void(float deltaTime)>;
 
-    // Draws the game's current state.
     using RenderCallback = std::function<void(Renderer&)>;
 
     class Engine {
     public:
         Engine();
 
-        // Construct and initialize the engine using a configuration.
         explicit Engine(const EngineConfig& config);
 
         ~Engine();
@@ -43,14 +39,11 @@ namespace SDLGameEngine {
 
         bool initialize(const EngineConfig& config = {});
 
-        // Run a complete level.
         void run(std::unique_ptr<Level> level);
 
-        // Run with rendering only.
         // Kept for compatibility with existing games.
         void run(RenderCallback renderCallback = {});
 
-        // Run with separate update and rendering callbacks.
         void run(
             UpdateCallback updateCallback,
             RenderCallback renderCallback
@@ -60,7 +53,6 @@ namespace SDLGameEngine {
 
         bool isRunning() const;
 
-        // Access the engine's resource manager.
         ResourceManager& getResourceManager();
 
     private:
@@ -68,4 +60,4 @@ namespace SDLGameEngine {
         std::unique_ptr<Impl> m_impl;
     };
 
-} // namespace SDLGameEngine
+}

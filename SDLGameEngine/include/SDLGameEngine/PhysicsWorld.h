@@ -6,7 +6,6 @@
 
 namespace SDLGameEngine {
 
-    // Identifies a physics body managed by PhysicsWorld.
     struct PhysicsBodyId {
         std::uint64_t value = 0;
 
@@ -15,17 +14,13 @@ namespace SDLGameEngine {
         }
     };
 
-
-    // Represents two bodies that started overlapping.
     struct PhysicsCollision {
         PhysicsBodyId bodyA;
         PhysicsBodyId bodyB;
     };
 
-
     class PhysicsWorld final {
     public:
-
         PhysicsWorld();
 
         ~PhysicsWorld();
@@ -36,10 +31,7 @@ namespace SDLGameEngine {
         PhysicsWorld(PhysicsWorld&&) = delete;
         PhysicsWorld& operator=(PhysicsWorld&&) = delete;
 
-
-        // Create a rectangular sensor.
-        // Position represents the centre of the rectangle.
-        // All measurements are in pixels.
+        // Position is the centre of the box. All measurements are in pixels.
         PhysicsBodyId createBox(
             float centerX,
             float centerY,
@@ -47,32 +39,23 @@ namespace SDLGameEngine {
             float height
         );
 
-
-        // Update the position of an existing body.
         void setPosition(
             PhysicsBodyId body,
             float centerX,
             float centerY
         );
 
-
-        // Destroy a body and its associated shape.
         void destroyBody(PhysicsBodyId body);
 
-
-        // Advance the physics simulation using a fixed time step.
+        // Advance the simulation using a fixed time step.
         void step(float deltaTime);
 
-
-        // Retrieve and clear the collisions detected since the last call.
+        // Returns the collisions detected since the previous call and clears the events.
         std::vector<PhysicsCollision> consumeCollisionEvents();
 
-
     private:
-
         class Impl;
-
         std::unique_ptr<Impl> m_impl;
     };
 
-} // namespace SDLGameEngine
+}

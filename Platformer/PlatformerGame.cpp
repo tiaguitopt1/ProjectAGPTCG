@@ -1,4 +1,3 @@
-
 #include "PlatformerGame.h"
 #include "PlatformerLevel.h"
 
@@ -12,7 +11,6 @@ namespace Platformer {
 
         config.title = "Platformer";
 
-        // Keep the default window size and background color.
         return config;
     }
 
@@ -23,14 +21,14 @@ namespace Platformer {
         return std::make_unique<PlatformerLevel>();
     }
 
-} // namespace Platformer
+}
 
 
-// Each game executable provides its own factory implementation.
+// Each executable provides its own game factory.
 namespace SDLGameEngine {
 
     std::unique_ptr<Game> create_game() {
         return std::make_unique<Platformer::PlatformerGame>();
     }
 
-} // namespace SDLGameEngine
+}

@@ -23,7 +23,6 @@ namespace Shooter {
             return;
         }
 
-        // Horizontal movement.
         m_x += m_direction * horizontalSpeed * deltaTime;
 
         const float maxX = m_windowWidth - width;
@@ -37,10 +36,8 @@ namespace Shooter {
             m_direction = -1.0f;
         }
 
-        // Update the looping sprite animation.
         m_animation.update(deltaTime);
 
-        // Enemy firing timer.
         m_fireTimer += deltaTime;
 
         while (m_fireTimer >= fireInterval) {
@@ -102,4 +99,4 @@ namespace Shooter {
         );
     }
 
-} // namespace Shooter
+}

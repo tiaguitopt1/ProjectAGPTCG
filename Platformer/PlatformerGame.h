@@ -13,4 +13,4 @@ namespace Platformer {
             create_first_level() override;
     };
 
-} // namespace Platformer
+}

@@ -29,4 +29,4 @@ namespace Shooter {
         static constexpr int windowHeight = 600;
     };
 
-} // namespace Shooter
+}

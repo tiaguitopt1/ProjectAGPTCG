@@ -1,4 +1,3 @@
-
 #include "SDLGameEngine/Texture.h"
 
 #include <SDL3/SDL.h>
@@ -12,10 +11,6 @@
 
 namespace SDLGameEngine {
 
-    // ------------------------------------------------------------
-    // SDL Surface RAII helper
-    // ------------------------------------------------------------
-
     struct SurfaceDeleter {
         void operator()(SDL_Surface* surface) const noexcept {
             SDL_DestroySurface(surface);
@@ -25,56 +20,34 @@ namespace SDLGameEngine {
     using SurfacePtr = std::unique_ptr<SDL_Surface, SurfaceDeleter>;
 
 
-    // ------------------------------------------------------------
-    // Transparency color helper
-    // ------------------------------------------------------------
-
+    // These RGB values are treated as transparent in the sprite assets.
     static bool isTransparencyKey(const std::uint8_t* pixel)
     {
-        // Original magenta: RGB(255, 0, 255)
-
         const bool isMagenta =
             pixel[0] == 255 &&
             pixel[1] == 0 &&
             pixel[2] == 255;
-
-
-        // Almost black: RGB(1, 1, 1)
 
         const bool isAlmostBlack =
             pixel[0] == 1 &&
             pixel[1] == 1 &&
             pixel[2] == 1;
 
-
-        // Very dark blue: RGB(2, 3, 5)
-
         const bool isDarkBlue =
             pixel[0] == 2 &&
             pixel[1] == 3 &&
             pixel[2] == 5;
-
-
-        // Green: RGB(56, 222, 12)
 
         const bool isGreen =
             pixel[0] == 56 &&
             pixel[1] == 222 &&
             pixel[2] == 12;
 
-
-        // Correct muted magenta:
-        // RGB(185, 0, 185)
-        //
-        // Identified from Blocks.bmp at:
-        // Position X = 194, Y = 163
-        // Size = 28 x 25
-
+        // Extra transparency color used in Blocks.bmp.
         const bool isMutedMagenta =
             pixel[0] == 185 &&
             pixel[1] == 0 &&
             pixel[2] == 185;
-
 
         return isMagenta ||
             isAlmostBlack ||
@@ -84,15 +57,9 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // Constructor / Destructor
-    // ------------------------------------------------------------
-
     Texture::~Texture()
     {
-        // OpenGL resources must be deleted while the context
-        // is still alive.
-
+        // The OpenGL context must still exist when deleting the texture.
         if (m_id != 0) {
             const GLuint textureId = static_cast<GLuint>(m_id);
 
@@ -102,10 +69,6 @@ namespace SDLGameEngine {
         }
     }
 
-
-    // ------------------------------------------------------------
-    // Getters
-    // ------------------------------------------------------------
 
     int Texture::getWidth() const noexcept
     {
@@ -125,21 +88,12 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // BMP loading
-    // ------------------------------------------------------------
-
     bool Texture::loadBMP(const char* filePath)
     {
         if (filePath == nullptr || filePath[0] == '\0') {
             SDL_Log("Texture: invalid file path.");
             return false;
         }
-
-
-        // --------------------------------------------------------
-        // 1. Load BMP into CPU memory
-        // --------------------------------------------------------
 
         SurfacePtr sourceSurface(SDL_LoadBMP(filePath));
 
@@ -152,11 +106,6 @@ namespace SDLGameEngine {
 
             return false;
         }
-
-
-        // --------------------------------------------------------
-        // 2. Convert image to RGBA32
-        // --------------------------------------------------------
 
         SurfacePtr rgbaSurface(
             SDL_ConvertSurface(
@@ -176,11 +125,6 @@ namespace SDLGameEngine {
         }
 
         sourceSurface.reset();
-
-
-        // --------------------------------------------------------
-        // 3. Validate image data
-        // --------------------------------------------------------
 
         if (!rgbaSurface->pixels ||
             rgbaSurface->w <= 0 ||
@@ -202,11 +146,6 @@ namespace SDLGameEngine {
         auto* pixels =
             static_cast<std::uint8_t*>(rgbaSurface->pixels);
 
-
-        // --------------------------------------------------------
-        // 4. Save the original pixels
-        // --------------------------------------------------------
-
         const std::size_t pixelDataSize =
             pitch * static_cast<std::size_t>(height);
 
@@ -219,25 +158,8 @@ namespace SDLGameEngine {
         );
 
 
-        // --------------------------------------------------------
-        // 5. Convert transparency colors and remove edge halos
-        // --------------------------------------------------------
-
-        // Transparency keys:
-        //
-        // Magenta:       RGB(255, 0, 255)
-        // Almost black:  RGB(1, 1, 1)
-        // Dark blue:     RGB(2, 3, 5)
-        // Green:         RGB(56, 222, 12)
-        // Muted magenta: RGB(185, 0, 185)
-        //
-        // Pixels matching any of these colors receive Alpha = 0.
-        //
-        // Their RGB values are replaced with the color of the
-        // nearest opaque neighbor within a 3x3 neighborhood.
-        //
-        // This prevents GL_LINEAR filtering from mixing the
-        // transparency colors into visible sprite edges.
+        // Clear transparency keys and copy nearby RGB values to avoid
+        // colored edges when OpenGL uses linear texture filtering.
 
         for (int y = 0; y < height; ++y) {
 
@@ -249,16 +171,10 @@ namespace SDLGameEngine {
 
                 std::uint8_t* pixel = row + x * 4;
 
-
-                // Opaque pixel: preserve RGB and set full alpha.
-
                 if (!isTransparencyKey(pixel)) {
                     pixel[3] = 255;
                     continue;
                 }
-
-
-                // Transparent pixel.
 
                 pixel[3] = 0;
 
@@ -266,10 +182,8 @@ namespace SDLGameEngine {
 
                 int nearestDistance = 3;
 
-
-                // Search the eight surrounding pixels.
-                // Always read from originalPixels so previous
-                // changes do not affect this search.
+                // Always read from the original image so previous changes
+                // do not affect the neighbouring pixel search.
 
                 for (int offsetY = -1; offsetY <= 1; ++offsetY) {
 
@@ -282,9 +196,6 @@ namespace SDLGameEngine {
                         const int neighborX = x + offsetX;
                         const int neighborY = y + offsetY;
 
-
-                        // Stay inside the image boundaries.
-
                         if (neighborX < 0 ||
                             neighborY < 0 ||
                             neighborX >= width ||
@@ -293,7 +204,6 @@ namespace SDLGameEngine {
                             continue;
                         }
 
-
                         const std::size_t neighborOffset =
                             static_cast<std::size_t>(neighborY) * pitch +
                             static_cast<std::size_t>(neighborX) * 4;
@@ -301,13 +211,9 @@ namespace SDLGameEngine {
                         const std::uint8_t* neighbor =
                             originalPixels.data() + neighborOffset;
 
-
-                        // Ignore all transparency colors.
-
                         if (isTransparencyKey(neighbor)) {
                             continue;
                         }
-
 
                         const int distance =
                             offsetX * offsetX +
@@ -320,10 +226,6 @@ namespace SDLGameEngine {
                     }
                 }
 
-
-                // Copy only RGB.
-                // Alpha must remain zero.
-
                 if (nearestOpaquePixel != nullptr) {
                     pixel[0] = nearestOpaquePixel[0];
                     pixel[1] = nearestOpaquePixel[1];
@@ -332,10 +234,6 @@ namespace SDLGameEngine {
             }
         }
 
-
-        // --------------------------------------------------------
-        // 6. Create OpenGL texture
-        // --------------------------------------------------------
 
         GLuint newTexture = 0;
 
@@ -347,9 +245,8 @@ namespace SDLGameEngine {
         }
 
 
-        // --------------------------------------------------------
-        // 7. Save existing OpenGL state
-        // --------------------------------------------------------
+        // Save the current OpenGL state so texture loading does not
+        // interfere with other rendering operations.
 
         GLint previousTextureBinding = 0;
         GLint previousUnpackAlignment = 4;
@@ -370,13 +267,8 @@ namespace SDLGameEngine {
             &previousUnpackRowLength
         );
 
-
         glBindTexture(GL_TEXTURE_2D, newTexture);
 
-
-        // --------------------------------------------------------
-        // 8. Configure texture filtering
-        // --------------------------------------------------------
 
         glTexParameteri(
             GL_TEXTURE_2D,
@@ -403,21 +295,14 @@ namespace SDLGameEngine {
         );
 
 
-        // --------------------------------------------------------
-        // 9. Configure pixel upload
-        // --------------------------------------------------------
-
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
+        // SDL surfaces can have padding at the end of each row.
         glPixelStorei(
             GL_UNPACK_ROW_LENGTH,
             rgbaSurface->pitch / 4
         );
 
-
-        // --------------------------------------------------------
-        // 10. Upload pixels to GPU
-        // --------------------------------------------------------
 
         glTexImage2D(
             GL_TEXTURE_2D,
@@ -431,10 +316,6 @@ namespace SDLGameEngine {
             rgbaSurface->pixels
         );
 
-
-        // --------------------------------------------------------
-        // 11. Restore previous OpenGL state
-        // --------------------------------------------------------
 
         glBindTexture(
             GL_TEXTURE_2D,
@@ -452,10 +333,7 @@ namespace SDLGameEngine {
         );
 
 
-        // --------------------------------------------------------
-        // 12. Store texture information
-        // --------------------------------------------------------
-
+        // Replace the previous texture, if this object already had one.
         if (m_id != 0) {
 
             const GLuint oldTexture =
@@ -469,7 +347,6 @@ namespace SDLGameEngine {
         m_width = width;
         m_height = height;
 
-
         SDL_Log(
             "Loaded texture: %s (%d x %d)",
             filePath,
@@ -480,4 +357,4 @@ namespace SDLGameEngine {
         return true;
     }
 
-} // namespace SDLGameEngine
+}

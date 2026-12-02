@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include <cstdint>
@@ -10,22 +9,16 @@ namespace SDLGameEngine {
 
     class Texture {
     public:
-
         Texture() = default;
 
         ~Texture();
 
-        // A texture represents an OpenGL resource.
-        // Copying it would create multiple owners of the same resource.
-
+        // A texture owns an OpenGL resource, so it cannot be copied or moved.
         Texture(const Texture&) = delete;
         Texture& operator=(const Texture&) = delete;
 
         Texture(Texture&&) = delete;
         Texture& operator=(Texture&&) = delete;
-
-
-        // Information about the image.
 
         int getWidth() const noexcept;
 
@@ -33,29 +26,18 @@ namespace SDLGameEngine {
 
         bool isValid() const noexcept;
 
-
     private:
-
-        // Only the engine's resource manager can load textures.
         friend class ResourceManager;
-
-        // The OpenGL renderer can access the internal texture handle.
         friend class OpenGLRenderer;
 
-        // Loads a BMP file and creates its OpenGL texture.
-        // The path must be resolved by the ResourceManager.
-
+        // ResourceManager resolves the file path before loading the BMP.
         bool loadBMP(const char* filePath);
 
-
-        // OpenGL texture ID.
-        // We use an integer instead of GLuint so this public header
-        // does not need to include any OpenGL headers.
-
+        // Use an integer here to avoid including OpenGL headers in this file.
         std::uint32_t m_id = 0;
 
         int m_width = 0;
         int m_height = 0;
     };
 
-} // namespace SDLGameEngine
+}

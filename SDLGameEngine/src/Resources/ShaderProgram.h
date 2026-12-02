@@ -9,8 +9,7 @@ namespace SDLGameEngine {
     class OpenGLRenderer;
     class ShaderProgram;
 
-    // A compiled OpenGL shader stage. This class is private to the engine.
-    // ResourceManager owns instances and caches them by filename and stage.
+    // A compiled shader stage. ResourceManager owns and caches these by filename and type.
     class Shader final {
     public:
         Shader() = default;
@@ -36,8 +35,7 @@ namespace SDLGameEngine {
     };
 
 
-    // A linked OpenGL program. ResourceManager owns and caches it; the
-    // renderer only borrows its handle while the Engine is running.
+    // ResourceManager owns the linked program. The renderer only uses it while the Engine is running.
     class ShaderProgram final {
     public:
         ShaderProgram() = default;
@@ -62,4 +60,4 @@ namespace SDLGameEngine {
         std::uint32_t m_id = 0;
     };
 
-} // namespace SDLGameEngine
+}

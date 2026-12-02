@@ -12,4 +12,4 @@ namespace Platformer {
         void render(SDLGameEngine::Renderer& renderer) override;
     };
 
-} // namespace Platformer
+}

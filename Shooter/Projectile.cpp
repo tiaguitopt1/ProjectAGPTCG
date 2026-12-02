@@ -2,10 +2,6 @@
 
 namespace Shooter {
 
-    // ============================================================
-    // CONSTRUCTOR
-    // ============================================================
-
     Projectile::Projectile(
         const SDLGameEngine::Texture& texture,
         float x,
@@ -18,24 +14,15 @@ namespace Shooter {
     }
 
 
-    // ============================================================
-    // UPDATE
-    // ============================================================
-
     void Projectile::update(float deltaTime) {
 
         if (deltaTime <= 0.0f) {
             return;
         }
 
-        // Move upwards.
         m_y -= movementSpeed * deltaTime;
     }
 
-
-    // ============================================================
-    // RENDER
-    // ============================================================
 
     void Projectile::render(
         SDLGameEngine::Renderer& renderer
@@ -63,10 +50,6 @@ namespace Shooter {
     }
 
 
-    // ============================================================
-    // SCREEN BOUNDARY CHECK
-    // ============================================================
-
     bool Projectile::isOffScreen(
         float windowHeight
     ) const noexcept {
@@ -75,4 +58,4 @@ namespace Shooter {
             m_y >= windowHeight;
     }
 
-} // namespace Shooter
+}

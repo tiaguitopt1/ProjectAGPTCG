@@ -72,7 +72,7 @@ namespace SDLGameEngine {
                 }
                 else {
 
-                    // Keep the last frame visible.
+                    // A one-shot animation stays on its last frame.
                     m_finished = true;
                     m_elapsedTime = 0.0f;
                     break;
@@ -87,4 +87,4 @@ namespace SDLGameEngine {
         return m_firstFrame + m_currentFrame;
     }
 
-} // namespace SDLGameEngine
+}

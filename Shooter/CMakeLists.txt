@@ -23,12 +23,8 @@ target_link_libraries(Shooter
 
 enable_warnings(Shooter)
 
-# Copy engine shaders to the executable output directory.
+# Copy the engine shaders to the executable directory.
 copy_engine_shaders(Shooter)
-
-# ------------------------------------------------------------
-# Copy Shooter assets
-# ------------------------------------------------------------
 
 set(SHOOTER_ASSETS_DIR
     "${CMAKE_CURRENT_SOURCE_DIR}/assets"

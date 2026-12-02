@@ -73,7 +73,6 @@ namespace Shooter {
 
         Direction m_direction = Direction::Idle;
 
-        // Initial frame: neutral spaceship.
         SDLGameEngine::SpriteAnimation m_animation{
             3,
             1,
@@ -86,4 +85,4 @@ namespace Shooter {
         void updateAnimation(float deltaTime);
     };
 
-} // namespace Shooter
+}

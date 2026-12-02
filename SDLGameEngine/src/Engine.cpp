@@ -22,10 +22,6 @@ namespace SDLGameEngine {
 
     namespace {
 
-        // ------------------------------------------------------------
-        // SDL subsystem RAII
-        // ------------------------------------------------------------
-
         class SdlSubsystem final {
         public:
 
@@ -48,10 +44,6 @@ namespace SDLGameEngine {
             SdlSubsystem& operator=(SdlSubsystem&&) = delete;
         };
 
-
-        // ------------------------------------------------------------
-        // SDL Window RAII
-        // ------------------------------------------------------------
 
         class SdlWindow final {
         public:
@@ -97,10 +89,6 @@ namespace SDLGameEngine {
         };
 
 
-        // ------------------------------------------------------------
-        // OpenGL Context RAII
-        // ------------------------------------------------------------
-
         class OpenGLContext final {
         public:
 
@@ -144,12 +132,8 @@ namespace SDLGameEngine {
             SDL_GLContext m_context = nullptr;
         };
 
-    } // namespace
+    }
 
-
-    // ================================================================
-    // ENGINE INTERNAL IMPLEMENTATION
-    // ================================================================
 
     class Engine::Impl {
     public:
@@ -160,14 +144,8 @@ namespace SDLGameEngine {
             shutdown();
         }
 
-
-        // ------------------------------------------------------------
-        // Initialize engine
-        // ------------------------------------------------------------
-
         bool initialize(const EngineConfig& config) {
 
-            // Prevent accidental double initialization.
             if (m_sdl ||
                 m_window ||
                 m_context ||
@@ -181,21 +159,9 @@ namespace SDLGameEngine {
 
             try {
 
-                // ----------------------------------------------------
-                // Initialize SDL
-                // ----------------------------------------------------
-
                 m_sdl = std::make_unique<SdlSubsystem>();
 
-                // ----------------------------------------------------
-                // Initialize InputManager
-                // ----------------------------------------------------
-
                 m_inputManager.initialize();
-
-                // ----------------------------------------------------
-                // Configure OpenGL 3.3 Core
-                // ----------------------------------------------------
 
                 if (!SDL_GL_SetAttribute(
                     SDL_GL_CONTEXT_PROFILE_MASK,
@@ -219,33 +185,17 @@ namespace SDLGameEngine {
                     );
                 }
 
-                // ----------------------------------------------------
-                // Create SDL Window
-                // ----------------------------------------------------
-
                 m_window = std::make_unique<SdlWindow>(config);
-
-                // ----------------------------------------------------
-                // Create OpenGL Context
-                // ----------------------------------------------------
 
                 m_context = std::make_unique<OpenGLContext>(
                     m_window->get()
                 );
-
-                // ----------------------------------------------------
-                // Initialize GLAD
-                // ----------------------------------------------------
 
                 if (!gladLoadGL()) {
                     throw std::runtime_error(
                         "Failed to initialize GLAD."
                     );
                 }
-
-                // ----------------------------------------------------
-                // Configure OpenGL viewport
-                // ----------------------------------------------------
 
                 int drawableWidth = 0;
                 int drawableHeight = 0;
@@ -269,10 +219,6 @@ namespace SDLGameEngine {
                     drawableHeight
                 );
 
-                // ----------------------------------------------------
-                // Initialize OpenGL Renderer
-                // ----------------------------------------------------
-
                 m_renderer = std::make_unique<OpenGLRenderer>(
                     m_resourceManager
                 );
@@ -286,10 +232,6 @@ namespace SDLGameEngine {
                         "Failed to initialize OpenGL renderer."
                     );
                 }
-
-                // ----------------------------------------------------
-                // Print OpenGL information
-                // ----------------------------------------------------
 
                 const GLubyte* vendor = glGetString(GL_VENDOR);
                 const GLubyte* renderer = glGetString(GL_RENDERER);
@@ -348,18 +290,10 @@ namespace SDLGameEngine {
         }
 
 
-        // ------------------------------------------------------------
-        // Main game loop - render-only compatibility version
-        // ------------------------------------------------------------
-
         void run(RenderCallback renderCallback) {
             runWithInput({}, std::move(renderCallback));
         }
 
-
-        // ------------------------------------------------------------
-        // Main game loop - update and rendering compatibility API
-        // ------------------------------------------------------------
 
         void run(
             UpdateCallback updateCallback,
@@ -385,10 +319,6 @@ namespace SDLGameEngine {
         }
 
 
-        // ------------------------------------------------------------
-        // Main game loop - input-aware update and rendering
-        // ------------------------------------------------------------
-
         void runWithInput(
             std::function<void(float, const InputState&)> updateCallback,
             RenderCallback renderCallback
@@ -397,10 +327,6 @@ namespace SDLGameEngine {
             if (!m_running || !m_renderer || !m_window) {
                 return;
             }
-
-            // --------------------------------------------------------
-            // Initialize performance timer
-            // --------------------------------------------------------
 
             const Uint64 performanceFrequency =
                 SDL_GetPerformanceFrequency();
@@ -418,15 +344,7 @@ namespace SDLGameEngine {
 
             SDL_Event event;
 
-            // --------------------------------------------------------
-            // Main loop
-            // --------------------------------------------------------
-
             while (m_running) {
-
-                // ----------------------------------------------------
-                // 1. Process SDL events
-                // ----------------------------------------------------
 
                 while (SDL_PollEvent(&event)) {
 
@@ -452,9 +370,6 @@ namespace SDLGameEngine {
                         }
                     }
 
-                    // Pass gamepad connection/disconnection events
-                    // to the InputManager.
-
                     m_inputManager.processEvent(event);
                 }
 
@@ -462,16 +377,8 @@ namespace SDLGameEngine {
                     break;
                 }
 
-                // ----------------------------------------------------
-                // 2. Get current input actions
-                // ----------------------------------------------------
-
                 const InputState input =
                     m_inputManager.getState();
-
-                // ----------------------------------------------------
-                // 3. Calculate Delta Time
-                // ----------------------------------------------------
 
                 const Uint64 currentCounter =
                     SDL_GetPerformanceCounter();
@@ -491,17 +398,9 @@ namespace SDLGameEngine {
                     deltaTime = maxDeltaTime;
                 }
 
-                // ----------------------------------------------------
-                // 4. Update game state
-                // ----------------------------------------------------
-
                 if (updateCallback) {
                     updateCallback(deltaTime, input);
                 }
-
-                // ----------------------------------------------------
-                // 5. Clear screen
-                // ----------------------------------------------------
 
                 const Color backgroundColor = {
                     m_config.bgColor[0],
@@ -512,70 +411,36 @@ namespace SDLGameEngine {
 
                 m_renderer->clear(backgroundColor);
 
-                // ----------------------------------------------------
-                // 6. Render game
-                // ----------------------------------------------------
-
                 if (renderCallback) {
                     renderCallback(*m_renderer);
                 }
-
-                // ----------------------------------------------------
-                // 7. Present frame
-                // ----------------------------------------------------
 
                 SDL_GL_SwapWindow(m_window->get());
             }
         }
 
 
-        // ------------------------------------------------------------
-        // Access ResourceManager
-        // ------------------------------------------------------------
-
         ResourceManager& getResourceManager() {
             return m_resourceManager;
         }
 
 
-        // ------------------------------------------------------------
-        // Shutdown engine
-        // ------------------------------------------------------------
-
         void shutdown() {
 
             m_running = false;
 
-            // 1. Close the gamepad before shutting down SDL.
-
+            // Close the gamepad while SDL is still running.
             m_inputManager.shutdown();
 
-            // 2. Destroy renderer-owned VAO/VBO objects.
-
+            // OpenGL resources must be released before destroying the context.
             m_renderer.reset();
-
-            // 3. Destroy cached OpenGL resources while the context
-            //    is still alive.
-
             m_resourceManager.clear();
 
-            // 4. Destroy OpenGL context.
-
             m_context.reset();
-
-            // 5. Destroy SDL Window.
-
             m_window.reset();
-
-            // 6. Shutdown SDL subsystem.
-
             m_sdl.reset();
         }
 
-
-        // ------------------------------------------------------------
-        // State
-        // ------------------------------------------------------------
 
         bool isRunning() const {
             return m_running;
@@ -586,30 +451,18 @@ namespace SDLGameEngine {
 
         bool m_running = false;
 
-        // Engine-owned RAII wrappers.
-        //
-        // Declaration order also reflects dependency order:
-        // SDL -> Window -> OpenGL Context.
-
+        // The declaration order follows the dependencies between these handles.
         std::unique_ptr<SdlSubsystem> m_sdl;
-
         std::unique_ptr<SdlWindow> m_window;
-
         std::unique_ptr<OpenGLContext> m_context;
 
         InputManager m_inputManager;
-
         ResourceManager m_resourceManager;
-
         std::unique_ptr<Renderer> m_renderer;
 
         EngineConfig m_config;
     };
 
-
-    // ================================================================
-    // PUBLIC ENGINE IMPLEMENTATION
-    // ================================================================
 
     Engine::Engine()
         : m_impl(std::make_unique<Impl>())
@@ -636,10 +489,6 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // Run a complete Level
-    // ------------------------------------------------------------
-
     void Engine::run(std::unique_ptr<Level> level) {
 
         if (!level) {
@@ -647,8 +496,6 @@ namespace SDLGameEngine {
                 "Cannot run the engine with a null Level."
             );
         }
-
-        // Keep ownership of the level for the entire game loop.
 
         Level* activeLevel = level.get();
 
@@ -664,23 +511,13 @@ namespace SDLGameEngine {
                 activeLevel->render(renderer);
             }
         );
-
-        // The Level is destroyed here, before the Engine itself.
     }
 
-
-    // ------------------------------------------------------------
-    // Render-only run
-    // ------------------------------------------------------------
 
     void Engine::run(RenderCallback renderCallback) {
         m_impl->run(std::move(renderCallback));
     }
 
-
-    // ------------------------------------------------------------
-    // Update + Render run
-    // ------------------------------------------------------------
 
     void Engine::run(
         UpdateCallback updateCallback,
@@ -707,4 +544,4 @@ namespace SDLGameEngine {
         return m_impl->getResourceManager();
     }
 
-} // namespace SDLGameEngine
+}
