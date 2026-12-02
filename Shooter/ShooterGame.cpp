@@ -32,10 +32,6 @@ namespace Shooter {
         SDLGameEngine::ResourceManager& resources =
             engine.getResourceManager();
 
-        // --------------------------------------------------------
-        // Load background
-        // --------------------------------------------------------
-
         m_background = resources.loadTexture("galaxy2.bmp");
 
         if (m_background == nullptr) {
@@ -43,10 +39,6 @@ namespace Shooter {
                 "Failed to load galaxy2.bmp!"
             );
         }
-
-        // --------------------------------------------------------
-        // Load Blocks texture atlas
-        // --------------------------------------------------------
 
         m_blocks = resources.loadTexture("Blocks.bmp");
 
@@ -62,10 +54,6 @@ namespace Shooter {
             << m_blocks->getHeight()
             << std::endl;
 
-        // --------------------------------------------------------
-        // Load player spaceship
-        // --------------------------------------------------------
-
         m_ship = resources.loadTexture("Ship1.bmp");
 
         if (m_ship == nullptr) {
@@ -80,10 +68,6 @@ namespace Shooter {
             << m_ship->getHeight()
             << std::endl;
 
-        // --------------------------------------------------------
-        // Load player projectile
-        // --------------------------------------------------------
-
         m_projectile = resources.loadTexture("missile.bmp");
 
         if (m_projectile == nullptr) {
@@ -91,10 +75,6 @@ namespace Shooter {
                 "Failed to load missile.bmp!"
             );
         }
-
-        // --------------------------------------------------------
-        // Load Loner enemy
-        // --------------------------------------------------------
 
         m_loner = resources.loadTexture("LonerA.bmp");
 
@@ -109,10 +89,6 @@ namespace Shooter {
             << " x "
             << m_loner->getHeight()
             << std::endl;
-
-        // --------------------------------------------------------
-        // Load enemy projectile
-        // --------------------------------------------------------
 
         m_enemyProjectile =
             resources.loadTexture("EnWeap6.bmp");
@@ -129,10 +105,6 @@ namespace Shooter {
             << m_enemyProjectile->getHeight()
             << std::endl;
 
-        // --------------------------------------------------------
-        // Load Rusher enemy
-        // --------------------------------------------------------
-
         m_rusher = resources.loadTexture("rusher.bmp");
 
         if (m_rusher == nullptr) {
@@ -146,10 +118,6 @@ namespace Shooter {
             << " x "
             << m_rusher->getHeight()
             << std::endl;
-
-        // --------------------------------------------------------
-        // Load explosion animation
-        // --------------------------------------------------------
 
         m_explosion = resources.loadTexture("explode64.bmp");
 
@@ -198,14 +166,14 @@ namespace Shooter {
         );
     }
 
-} // namespace Shooter
+}
 
 
-// Each game executable provides its own factory implementation.
+// Each executable provides its own game factory.
 namespace SDLGameEngine {
 
     std::unique_ptr<Game> create_game() {
         return std::make_unique<Shooter::ShooterGame>();
     }
 
-} // namespace SDLGameEngine
+}

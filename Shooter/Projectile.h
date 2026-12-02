@@ -37,7 +37,7 @@ namespace Shooter {
 
     private:
 
-        // Visible missile region inside missile.bmp.
+        // Visible missile area in missile.bmp.
         static constexpr float sourceX = 5.0f;
         static constexpr float sourceY = 0.0f;
         static constexpr float sourceWidth = 6.0f;
@@ -51,4 +51,4 @@ namespace Shooter {
         float m_y;
     };
 
-} // namespace Shooter
+}

@@ -16,16 +16,14 @@ namespace SDLGameEngine {
 
         ~OpenGLRenderer() override;
 
-        // OpenGL resources must not be copied or moved.
         OpenGLRenderer(const OpenGLRenderer&) = delete;
         OpenGLRenderer& operator=(const OpenGLRenderer&) = delete;
 
         OpenGLRenderer(OpenGLRenderer&&) = delete;
         OpenGLRenderer& operator=(OpenGLRenderer&&) = delete;
 
-        // Must be called after the OpenGL context and GLAD
-        // have been initialized. Width and height are logical
-        // game-window coordinates, with the origin at top-left.
+        // Call after initializing the OpenGL context and GLAD.
+        // Uses logical game coordinates with the origin at the top-left.
         bool initialize(int width, int height) override;
 
         void clear(const Color& color) override;
@@ -36,7 +34,6 @@ namespace SDLGameEngine {
             float rotationRadians = 0.0f
         ) override;
 
-        // Draw a selected region of a texture.
         void drawTexture(
             const Texture& texture,
             const Rectangle& source,
@@ -48,7 +45,7 @@ namespace SDLGameEngine {
         ResourceManager& m_resourceManager;
         ShaderProgram* m_shaderProgram = nullptr;
 
-        // Non-owning OpenGL handle borrowed from ResourceManager.
+        // Borrowed from ResourceManager; the renderer does not own this program.
         GLuint m_program = 0;
         GLuint m_vao = 0;
         GLuint m_vbo = 0;
@@ -65,7 +62,7 @@ namespace SDLGameEngine {
 
         void destroyResources();
 
-        // Uploads a centered unit quad and the selected texture UVs.
+        // Updates the centered quad and its texture coordinates.
         bool updateGeometry(
             float u0,
             float v0,
@@ -73,11 +70,11 @@ namespace SDLGameEngine {
             float v1
         );
 
-        // Builds T * R * S and sends the model matrix to the shader.
+        // Builds the T * R * S model matrix.
         void setModelMatrix(
             const Rectangle& destination,
             float rotationRadians
         );
     };
 
-} // namespace SDLGameEngine
+}

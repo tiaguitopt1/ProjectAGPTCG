@@ -1,6 +1,5 @@
-
 add_library(SDLGameEngine STATIC
-    # Public API
+    # Public headers
     include/SDLGameEngine/Engine.h
     include/SDLGameEngine/Game.h
     include/SDLGameEngine/Level.h
@@ -12,7 +11,7 @@ add_library(SDLGameEngine STATIC
     include/SDLGameEngine/PhysicsWorld.h
     include/SDLGameEngine/SpriteAnimation.h
 
-    # Private implementation
+    # Engine implementation
     src/EntryPoint.cpp
     src/Engine.cpp
     src/Platform/Platform.cpp
@@ -46,7 +45,7 @@ target_link_libraries(SDLGameEngine
         glm::glm
 )
 
-# Copy shaders to a target's output directory.
+# Copy the shaders to each executable's output directory.
 function(copy_engine_shaders target)
     if(NOT TARGET ${target})
         return()

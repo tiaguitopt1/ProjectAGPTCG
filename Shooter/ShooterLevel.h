@@ -50,30 +50,25 @@ namespace Shooter {
             int currentFrame = 0;
         };
 
-        // Player projectile management.
         void fireProjectile();
         void updateProjectiles(float deltaTime);
 
-        // Enemy projectile management.
         void fireEnemyProjectile();
         void updateEnemyProjectiles(float deltaTime);
 
-        // Rusher management.
         void spawnRusher();
         void updateRushers(float deltaTime);
 
-        // Synchronize Box2D bodies with game objects.
+        // Keep Box2D body positions in sync with their game objects.
         void updatePhysicsBodies();
 
-        // Process contacts reported by Box2D.
         void processCollisionEvents();
 
-        // Explosion animation management.
         void addExplosion(float centerX, float centerY);
         void updateExplosions(float deltaTime);
         void renderExplosions(SDLGameEngine::Renderer& renderer);
 
-        // Remove objects and their associated Box2D bodies.
+        // Remove game objects together with their associated Box2D bodies.
         void destroyPlayerProjectile(const Projectile* projectile);
         void destroyEnemyProjectile(const EnemyProjectile* projectile);
         void destroyRusher(const Rusher* rusher);
@@ -87,7 +82,7 @@ namespace Shooter {
         const SDLGameEngine::Texture& m_rusherTexture;
         const SDLGameEngine::Texture& m_explosionTexture;
 
-        // Physics implementation is owned by the engine.
+        // The level owns this physics world and its bodies.
         SDLGameEngine::PhysicsWorld m_physicsWorld;
 
         int m_windowWidth;
@@ -95,25 +90,21 @@ namespace Shooter {
 
         Player m_player;
 
-        // Enemy.
         Loner m_loner;
         bool m_lonerAlive = true;
 
-        // Physics bodies for persistent actors.
+        // Persistent actors keep their Box2D body identifiers.
         SDLGameEngine::PhysicsBodyId m_playerPhysicsBody{};
         SDLGameEngine::PhysicsBodyId m_lonerPhysicsBody{};
 
-        // Active Rushers.
         std::vector<std::unique_ptr<Rusher>> m_rushers;
 
-        // Active player projectiles.
         std::vector<std::unique_ptr<Projectile>> m_projectiles;
 
-        // Active enemy projectiles.
         std::vector<std::unique_ptr<EnemyProjectile>>
             m_enemyProjectiles;
 
-        // Map each temporary game object to its Box2D body identifier.
+        // Each temporary game object is associated with its Box2D body.
         std::unordered_map<const Rusher*, SDLGameEngine::PhysicsBodyId>
             m_rusherPhysicsBodies;
 
@@ -123,7 +114,6 @@ namespace Shooter {
         std::unordered_map<const EnemyProjectile*, SDLGameEngine::PhysicsBodyId>
             m_enemyProjectilePhysicsBodies;
 
-        // Active visual explosion effects.
         std::vector<Explosion> m_explosions;
 
         static constexpr float explosionSize = 64.0f;
@@ -131,12 +121,10 @@ namespace Shooter {
         static constexpr int explosionFrameCount = 10;
         static constexpr int explosionFramesPerRow = 5;
 
-        // Player firing timer.
         float m_fireTimer = 0.0f;
 
         static constexpr float fireInterval = 0.25f;
 
-        // Rusher spawning timer.
         float m_rusherSpawnTimer = 0.0f;
 
         static constexpr float rusherSpawnInterval = 10.0f;
@@ -152,4 +140,4 @@ namespace Shooter {
         SDLGameEngine::ScrollingLayer m_rightForegroundLayer;
     };
 
-} // namespace Shooter
+}

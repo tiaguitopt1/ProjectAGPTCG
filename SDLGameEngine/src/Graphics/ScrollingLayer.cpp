@@ -1,4 +1,3 @@
-
 #include "SDLGameEngine/ScrollingLayer.h"
 #include "SDLGameEngine/Texture.h"
 
@@ -7,10 +6,6 @@
 #include <vector>
 
 namespace SDLGameEngine {
-
-    // ------------------------------------------------------------
-    // Constructor
-    // ------------------------------------------------------------
 
     ScrollingLayer::ScrollingLayer(
         float viewportHeight,
@@ -24,24 +19,15 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // Add sprite
-    // ------------------------------------------------------------
-
     bool ScrollingLayer::addSprite(
         const Texture& texture,
         const Rectangle& source,
         const Rectangle& destination
     )
     {
-        // Make sure the texture has been loaded.
-
         if (!texture.isValid()) {
             return false;
         }
-
-
-        // Validate layer parameters.
 
         if (!std::isfinite(m_viewportHeight) ||
             !std::isfinite(m_speed) ||
@@ -51,9 +37,6 @@ namespace SDLGameEngine {
 
             return false;
         }
-
-
-        // Validate source rectangle.
 
         if (!std::isfinite(source.x) ||
             !std::isfinite(source.y) ||
@@ -69,9 +52,6 @@ namespace SDLGameEngine {
             return false;
         }
 
-
-        // Validate destination rectangle.
-
         if (!std::isfinite(destination.x) ||
             !std::isfinite(destination.y) ||
             !std::isfinite(destination.width) ||
@@ -82,9 +62,6 @@ namespace SDLGameEngine {
             return false;
         }
 
-
-        // Create a new sprite instance.
-
         Sprite sprite;
 
         sprite.texture = &texture;
@@ -92,26 +69,17 @@ namespace SDLGameEngine {
         sprite.destination = destination;
         sprite.isSpacer = false;
 
-
-        // Add the sprite to the layer.
-
         m_sprites.push_back(sprite);
 
         return true;
     }
 
 
-    // ------------------------------------------------------------
-    // Add invisible spacer
-    // ------------------------------------------------------------
-
     bool ScrollingLayer::addSpacer(
         float y,
         float height
     )
     {
-        // Validate parameters.
-
         if (!std::isfinite(m_viewportHeight) ||
             !std::isfinite(m_speed) ||
             !std::isfinite(m_spacing) ||
@@ -124,10 +92,7 @@ namespace SDLGameEngine {
             return false;
         }
 
-
-        // Create an invisible element.
-        // It has no texture and zero width, but keeps its height.
-
+        // Spacers keep gaps in the scrolling sequence without being rendered.
         Sprite spacer;
 
         spacer.texture = nullptr;
@@ -142,18 +107,11 @@ namespace SDLGameEngine {
 
         spacer.isSpacer = true;
 
-
-        // Add the spacer to the scrolling sequence.
-
         m_sprites.push_back(spacer);
 
         return true;
     }
 
-
-    // ------------------------------------------------------------
-    // Update scrolling layer
-    // ------------------------------------------------------------
 
     void ScrollingLayer::update(float deltaTime)
     {
@@ -166,83 +124,49 @@ namespace SDLGameEngine {
             return;
         }
 
-
-        // --------------------------------------------------------
-        // 1. Move every element
-        // --------------------------------------------------------
-
         for (Sprite& sprite : m_sprites) {
-
             sprite.destination.y += m_speed * deltaTime;
         }
 
-
-        // --------------------------------------------------------
-        // 2. Find elements that have completely left the viewport
-        // --------------------------------------------------------
-
         std::vector<std::size_t> recycledIndices;
 
+        // Elements waiting to be recycled cannot be used as anchors.
         std::vector<bool> pendingRecycling(
             m_sprites.size(),
             false
         );
-
 
         for (std::size_t i = 0; i < m_sprites.size(); ++i) {
 
             const Rectangle& destination =
                 m_sprites[i].destination;
 
-
             bool hasLeftViewport = false;
-
-
-            // Downward scrolling:
-            // The element has completely left through the bottom.
 
             if (m_speed > 0.0f &&
                 destination.y >= m_viewportHeight) {
 
                 hasLeftViewport = true;
             }
-
-
-            // Upward scrolling:
-            // The element has completely left through the top.
-
             else if (m_speed < 0.0f &&
                 destination.y + destination.height <= 0.0f) {
 
                 hasLeftViewport = true;
             }
 
-
             if (hasLeftViewport) {
-
                 recycledIndices.push_back(i);
-
                 pendingRecycling[i] = true;
             }
         }
-
-
-        // Nothing needs to be repositioned.
 
         if (recycledIndices.empty()) {
             return;
         }
 
-
-        // --------------------------------------------------------
-        // 3. Recycle elements for downward scrolling
-        // --------------------------------------------------------
-
         if (m_speed > 0.0f) {
 
-            // Process the elements that are furthest down first.
-            // This preserves the order of the scrolling sequence.
-
+            // Recycle the lowest elements first to preserve their order.
             std::sort(
                 recycledIndices.begin(),
                 recycledIndices.end(),
@@ -253,19 +177,14 @@ namespace SDLGameEngine {
                 }
             );
 
-
             for (std::size_t index : recycledIndices) {
 
                 Sprite& sprite = m_sprites[index];
 
-
-                // Find the element currently closest to the top.
-                // Already recycled elements are included.
-
+                // Find the current topmost element, ignoring pending elements.
                 bool hasAnchor = false;
 
                 float topmostY = 0.0f;
-
 
                 for (std::size_t i = 0; i < m_sprites.size(); ++i) {
 
@@ -276,17 +195,11 @@ namespace SDLGameEngine {
                     const float elementY =
                         m_sprites[i].destination.y;
 
-
                     if (!hasAnchor || elementY < topmostY) {
-
                         topmostY = elementY;
-
                         hasAnchor = true;
                     }
                 }
-
-
-                // Position this element above the current sequence.
 
                 if (hasAnchor) {
 
@@ -297,30 +210,18 @@ namespace SDLGameEngine {
                 }
                 else {
 
-                    // If every element has left the viewport,
-                    // restart the sequence above the window.
-
+                    // All elements have left, so restart the sequence above the window.
                     sprite.destination.y =
                         -sprite.destination.height -
                         m_spacing;
                 }
 
-
-                // This element has now been repositioned.
-
                 pendingRecycling[index] = false;
             }
         }
-
-
-        // --------------------------------------------------------
-        // 4. Recycle elements for upward scrolling
-        // --------------------------------------------------------
-
         else if (m_speed < 0.0f) {
 
-            // Process the elements that are furthest up first.
-
+            // Recycle the highest elements first to preserve their order.
             std::sort(
                 recycledIndices.begin(),
                 recycledIndices.end(),
@@ -331,18 +232,14 @@ namespace SDLGameEngine {
                 }
             );
 
-
             for (std::size_t index : recycledIndices) {
 
                 Sprite& sprite = m_sprites[index];
 
-
-                // Find the element currently furthest down.
-
+                // Find the current bottommost element, ignoring pending elements.
                 bool hasAnchor = false;
 
                 float bottommostY = 0.0f;
-
 
                 for (std::size_t i = 0; i < m_sprites.size(); ++i) {
 
@@ -356,18 +253,13 @@ namespace SDLGameEngine {
                     const float elementBottom =
                         destination.y + destination.height;
 
-
                     if (!hasAnchor ||
                         elementBottom > bottommostY) {
 
                         bottommostY = elementBottom;
-
                         hasAnchor = true;
                     }
                 }
-
-
-                // Position this element below the current sequence.
 
                 if (hasAnchor) {
 
@@ -380,22 +272,15 @@ namespace SDLGameEngine {
                         m_viewportHeight + m_spacing;
                 }
 
-
                 pendingRecycling[index] = false;
             }
         }
     }
 
 
-    // ------------------------------------------------------------
-    // Render scrolling layer
-    // ------------------------------------------------------------
-
     void ScrollingLayer::render(Renderer& renderer) const
     {
         for (const Sprite& sprite : m_sprites) {
-
-            // Spacers are invisible and have no texture.
 
             if (sprite.isSpacer ||
                 sprite.texture == nullptr ||
@@ -403,7 +288,6 @@ namespace SDLGameEngine {
 
                 continue;
             }
-
 
             renderer.drawTexture(
                 *sprite.texture,
@@ -413,10 +297,6 @@ namespace SDLGameEngine {
         }
     }
 
-
-    // ------------------------------------------------------------
-    // Get sprite count
-    // ------------------------------------------------------------
 
     std::size_t ScrollingLayer::getSpriteCount() const noexcept
     {
@@ -433,10 +313,6 @@ namespace SDLGameEngine {
     }
 
 
-    // ------------------------------------------------------------
-    // Get sprite destination rectangles
-    // ------------------------------------------------------------
-
     std::vector<Rectangle> ScrollingLayer::getSpriteDestinations() const
     {
         std::vector<Rectangle> destinations;
@@ -452,4 +328,4 @@ namespace SDLGameEngine {
         return destinations;
     }
 
-} // namespace SDLGameEngine
+}

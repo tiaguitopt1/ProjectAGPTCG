@@ -4,10 +4,6 @@
 
 namespace Shooter {
 
-    // ============================================================
-    // CONSTRUCTOR
-    // ============================================================
-
     EnemyProjectile::EnemyProjectile(
         const SDLGameEngine::Texture& texture,
         float startX,
@@ -19,7 +15,6 @@ namespace Shooter {
         m_x(startX - width * 0.5f),
         m_y(startY - height * 0.5f)
     {
-        // Calculate direction towards the player's position.
         const float directionX = targetX - startX;
         const float directionY = targetY - startY;
 
@@ -30,8 +25,7 @@ namespace Shooter {
 
         if (length > 0.0f) {
 
-            // Normalize direction so diagonal movement
-            // has the same total speed.
+            // Normalizing the direction keeps diagonal movement at the same speed.
             m_velocityX =
                 (directionX / length) * movementSpeed;
 
@@ -40,15 +34,11 @@ namespace Shooter {
         }
         else {
 
-            // Safe fallback if both positions are identical.
+            // Move down if the start and target positions are identical.
             m_velocityY = movementSpeed;
         }
     }
 
-
-    // ============================================================
-    // UPDATE
-    // ============================================================
 
     void EnemyProjectile::update(float deltaTime) {
 
@@ -56,23 +46,17 @@ namespace Shooter {
             return;
         }
 
-        // Move towards the position of the player at firing time.
+        // The projectile keeps moving towards the player's position at firing time.
         m_x += m_velocityX * deltaTime;
         m_y += m_velocityY * deltaTime;
 
-        // Give the enemy energy projectile a visible continuous spin.
-        // The value is in radians and is passed to the Renderer, where
-        // it becomes the rotation component of the sprite's model matrix.
+        // Pass the rotation to the Renderer to rotate the sprite.
         constexpr float fullRotation = 6.28318530718f;
         m_rotationRadians += rotationSpeed * deltaTime;
 
         if (m_rotationRadians >= fullRotation) {
             m_rotationRadians = std::fmod(m_rotationRadians, fullRotation);
         }
-
-        // --------------------------------------------------------
-        // Animation
-        // --------------------------------------------------------
 
         m_animationTimer += deltaTime;
 
@@ -85,10 +69,6 @@ namespace Shooter {
         }
     }
 
-
-    // ============================================================
-    // RENDER
-    // ============================================================
 
     void EnemyProjectile::render(
         SDLGameEngine::Renderer& renderer
@@ -118,10 +98,6 @@ namespace Shooter {
     }
 
 
-    // ============================================================
-    // SCREEN BOUNDARY CHECK
-    // ============================================================
-
     bool EnemyProjectile::isOffScreen(
         float windowWidth,
         float windowHeight
@@ -133,4 +109,4 @@ namespace Shooter {
             m_y >= windowHeight;
     }
 
-} // namespace Shooter
+}

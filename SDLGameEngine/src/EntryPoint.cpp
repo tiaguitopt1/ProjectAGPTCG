@@ -1,4 +1,3 @@
-
 #if defined(_MSC_VER) && defined(_DEBUG)
 #define _CRTDBG_MAP_ALLOC
 #include <crtdbg.h>
@@ -19,7 +18,7 @@ int main() {
 
 #if defined(_MSC_VER) && defined(_DEBUG)
 
-    // Enable the MSVC Debug CRT memory leak check.
+    // Ask the debug runtime to report memory leaks when the program exits.
     int debugFlags = _CrtSetDbgFlag(_CRTDBG_REPORT_FLAG);
 
     debugFlags |= _CRTDBG_ALLOC_MEM_DF;
@@ -31,8 +30,7 @@ int main() {
 
     try {
 
-        // Create the game first.
-        // It must outlive the Engine.
+        // The game must outlive the Engine.
         std::unique_ptr<SDLGameEngine::Game> game =
             SDLGameEngine::create_game();
 
@@ -42,13 +40,10 @@ int main() {
             );
         }
 
-        // The Engine initializes itself using the game's configuration.
         SDLGameEngine::Engine engine(game->config());
 
-        // Give the game access to the initialized Engine.
         game->setup(engine);
 
-        // Create and run the first level.
         std::unique_ptr<SDLGameEngine::Level> firstLevel =
             game->create_first_level();
 

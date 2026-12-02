@@ -4,7 +4,6 @@ namespace SDLGameEngine {
 
     class SpriteAnimation final {
     public:
-
         SpriteAnimation() noexcept = default;
 
         SpriteAnimation(
@@ -14,7 +13,6 @@ namespace SDLGameEngine {
             bool looping
         );
 
-        // Start or restart an animation.
         void play(
             int firstFrame,
             int frameCount,
@@ -22,19 +20,17 @@ namespace SDLGameEngine {
             bool looping
         );
 
-        // Advance the animation according to elapsed time.
+        // Updates the current frame based on the time passed.
         void update(float deltaTime) noexcept;
 
-        // Return the sprite-sheet frame to render.
         int getCurrentFrame() const noexcept;
 
-        // True when a one-shot animation has finished.
+        // True when a non-looping animation has finished.
         bool isFinished() const noexcept {
             return m_finished;
         }
 
     private:
-
         int m_firstFrame = 0;
         int m_frameCount = 1;
 
@@ -47,4 +43,4 @@ namespace SDLGameEngine {
         bool m_finished = false;
     };
 
-} // namespace SDLGameEngine
+}

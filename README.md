@@ -16,7 +16,7 @@ Project dependencies are managed and installed automatically by vcpkg during CMa
 Clone the repository and build the project:
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/tiaguitopt1/ProjectAGPTCG.git
 cmake --preset default
 cmake --build --preset debug
 ```

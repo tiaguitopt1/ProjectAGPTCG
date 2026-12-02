@@ -17,16 +17,12 @@ namespace SDLGameEngine {
         InputManager(const InputManager&) = delete;
         InputManager& operator=(const InputManager&) = delete;
 
-        // Detect and open an already connected gamepad.
         void initialize();
 
-        // Process gamepad connection and disconnection events.
         void processEvent(const SDL_Event& event);
 
-        // Return the current abstract input actions.
         InputState getState() const;
 
-        // Close the active gamepad.
         void shutdown();
 
 
@@ -43,4 +39,4 @@ namespace SDLGameEngine {
         SDL_JoystickID m_gamepadId = 0;
     };
 
-} // namespace SDLGameEngine
+}

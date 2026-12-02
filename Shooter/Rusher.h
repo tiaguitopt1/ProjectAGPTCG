@@ -56,7 +56,6 @@ namespace Shooter {
         float m_x;
         float m_y;
 
-        // Continuous 24-frame animation.
         SDLGameEngine::SpriteAnimation m_animation{
             0,
             totalFrames,
@@ -65,4 +64,4 @@ namespace Shooter {
         };
     };
 
-} // namespace Shooter
+}

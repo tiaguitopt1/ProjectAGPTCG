@@ -173,4 +173,4 @@ namespace Shooter {
         );
     }
 
-} // namespace Shooter
+}

@@ -6,38 +6,23 @@ namespace SDLGameEngine {
 
     namespace {
 
-        // Analog stick deadzone.
-        // Small values around zero are ignored.
+        // Ignore small analog stick movements around zero.
         constexpr Sint16 gamepadDeadzone = 8000;
 
     }
 
-
-    // ============================================================
-    // DESTRUCTOR
-    // ============================================================
 
     InputManager::~InputManager() {
         shutdown();
     }
 
 
-    // ============================================================
-    // INITIALIZE
-    // ============================================================
-
     void InputManager::initialize() {
 
-        // Try to find a controller already connected.
-        // Keyboard input remains available even without a gamepad.
-
+        // Keyboard input is available even when no gamepad is connected.
         openFirstAvailableGamepad();
     }
 
-
-    // ============================================================
-    // OPEN GAMEPAD
-    // ============================================================
 
     bool InputManager::openGamepad(SDL_JoystickID instanceId) {
 
@@ -69,10 +54,6 @@ namespace SDLGameEngine {
     }
 
 
-    // ============================================================
-    // OPEN FIRST AVAILABLE GAMEPAD
-    // ============================================================
-
     void InputManager::openFirstAvailableGamepad() {
 
         if (m_gamepad != nullptr) {
@@ -95,14 +76,10 @@ namespace SDLGameEngine {
             }
         }
 
-        // SDL_GetGamepads returns memory owned by SDL.
+        // SDL owns this memory, so release it with SDL_free().
         SDL_free(gamepadIDs);
     }
 
-
-    // ============================================================
-    // CLOSE GAMEPAD
-    // ============================================================
 
     void InputManager::closeGamepad() {
 
@@ -119,17 +96,12 @@ namespace SDLGameEngine {
     }
 
 
-    // ============================================================
-    // PROCESS EVENTS
-    // ============================================================
-
     void InputManager::processEvent(const SDL_Event& event) {
 
         switch (event.type) {
 
         case SDL_EVENT_GAMEPAD_ADDED:
 
-            // Open a newly connected gamepad if none is active.
             if (m_gamepad == nullptr) {
                 openGamepad(event.gdevice.which);
             }
@@ -139,14 +111,12 @@ namespace SDLGameEngine {
 
         case SDL_EVENT_GAMEPAD_REMOVED:
 
-            // Check whether the disconnected device is the one
-            // currently being used.
             if (m_gamepad != nullptr &&
                 m_gamepadId == event.gdevice.which) {
 
                 closeGamepad();
 
-                // Try another controller if one is still connected.
+                // Try another connected gamepad if available.
                 openFirstAvailableGamepad();
             }
 
@@ -159,17 +129,9 @@ namespace SDLGameEngine {
     }
 
 
-    // ============================================================
-    // GET INPUT STATE
-    // ============================================================
-
     InputState InputManager::getState() const {
 
         InputState input;
-
-        // --------------------------------------------------------
-        // 1. Keyboard input
-        // --------------------------------------------------------
 
         const bool* keyboardState =
             SDL_GetKeyboardState(nullptr);
@@ -196,19 +158,11 @@ namespace SDLGameEngine {
                 keyboardState[SDL_SCANCODE_SPACE];
         }
 
-        // --------------------------------------------------------
-        // 2. Gamepad input
-        // --------------------------------------------------------
-
         if (m_gamepad == nullptr ||
             !SDL_GamepadConnected(m_gamepad)) {
 
             return input;
         }
-
-        // --------------------------------------------------------
-        // Left analog stick
-        // --------------------------------------------------------
 
         const Sint16 leftX =
             SDL_GetGamepadAxis(
@@ -234,10 +188,6 @@ namespace SDLGameEngine {
         input.moveDown =
             input.moveDown || leftY > gamepadDeadzone;
 
-
-        // --------------------------------------------------------
-        // D-pad
-        // --------------------------------------------------------
 
         input.moveLeft =
             input.moveLeft ||
@@ -268,11 +218,6 @@ namespace SDLGameEngine {
             );
 
 
-        // --------------------------------------------------------
-        // Fire button
-        // --------------------------------------------------------
-
-        // Bottom face button:
         // Xbox A / PlayStation Cross.
         input.fire =
             input.fire ||
@@ -285,13 +230,9 @@ namespace SDLGameEngine {
     }
 
 
-    // ============================================================
-    // SHUTDOWN
-    // ============================================================
-
     void InputManager::shutdown() {
 
         closeGamepad();
     }
 
-} // namespace SDLGameEngine
+}

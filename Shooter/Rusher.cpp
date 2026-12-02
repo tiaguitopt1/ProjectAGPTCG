@@ -20,10 +20,8 @@ namespace Shooter {
             return;
         }
 
-        // Vertical movement.
         m_y += movementSpeed * deltaTime;
 
-        // Update the looping sprite animation.
         m_animation.update(deltaTime);
     }
 
@@ -74,4 +72,4 @@ namespace Shooter {
         return m_y >= windowHeight;
     }
 
-} // namespace Shooter
+}

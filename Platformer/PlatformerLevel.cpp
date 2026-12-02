@@ -1,17 +1,14 @@
-
 #include "PlatformerLevel.h"
 
 namespace Platformer {
 
     void PlatformerLevel::update(float /*deltaTime*/) {
-        // Platformer gameplay updates will go here.
     }
 
 
     void PlatformerLevel::render(
         SDLGameEngine::Renderer& renderer
     ) {
-        // Draw the red rectangle.
         SDLGameEngine::Rectangle rectangle;
 
         rectangle.x = 300.0f;
@@ -29,4 +26,4 @@ namespace Platformer {
         renderer.drawRectangle(rectangle, color);
     }
 
-} // namespace Platformer
+}
